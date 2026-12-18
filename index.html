@@ -191,6 +191,19 @@ form .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .emp-rows .remain .v{color:var(--brand)}
 @media (prefers-color-scheme:dark){.emp-rows .remain .v{color:#7fe3cd}}
 
+/* ---------- summary / staff / sales ---------- */
+.summary-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
+@media(min-width:640px){.summary-grid{grid-template-columns:repeat(3,1fr)}}
+.summary-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.summary-card .k{color:var(--muted);font-weight:700;font-size:.92rem}
+.summary-card .v{font-family:Archivo,sans-serif;font-size:1.7rem;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.pos{color:#0b6b5c}.neg{color:var(--danger)}
+@media (prefers-color-scheme:dark){.pos{color:#7fe3cd}}
+.staff-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}
+.role-badge{font-size:.8rem;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--warn-soft);color:var(--warn)}
+.sales-amt{color:#0b6b5c}
+@media (prefers-color-scheme:dark){.sales-amt{color:#7fe3cd}}
+
 /* ---------- backup ---------- */
 .backup-actions{display:flex;gap:10px;flex-wrap:wrap}
 .backup-actions .btn{flex:1;min-width:150px}
@@ -347,6 +360,7 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
   <div class="wrap">
     <a href="#dashboard" id="nav-dashboard">Panel</a>
     <a href="#add" id="nav-add">＋ Añadir gasto</a>
+    <a href="#sales" id="nav-sales">Ventas</a>
     <a href="#entries" id="nav-entries">Registros</a>
     <a href="#employees" id="nav-employees">Personal</a>
     <a href="#backup" id="nav-backup">Copia de seguridad</a>
@@ -365,6 +379,7 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
   <section id="dashboard">
     <h2 id="dashboard-title">Todas las tiendas</h2>
     <p class="sub" id="dashboard-sub">Toca una tienda para filtrar sus registros.</p>
+    <div class="summary-grid" id="summary-grid"></div>
     <div class="shops" id="shop-cards"></div>
 
     <div class="card" style="margin-top:12px">
@@ -399,8 +414,7 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
           </div>
           <div class="field wide">
             <label for="f-employee"><span id="label-employee">Nombre del empleado</span> <small id="employee-hint">(para salario/anticipo)</small></label>
-            <input type="text" id="f-employee" list="employee-list" placeholder="Ej.: Arafat" autocomplete="off">
-            <datalist id="employee-list"></datalist>
+            <select id="f-employee"></select>
           </div>
           <div class="field wide">
             <label for="f-note"><span id="label-note">Nota</span> <small id="note-hint">(opcional)</small></label>
@@ -414,6 +428,29 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
         </div>
       </form>
     </div>
+  </section>
+
+  <!-- SALES -->
+  <section id="sales">
+    <h2 id="sales-title">Ventas</h2>
+    <p class="sub" id="sales-sub">Añade ventas; se muestra solo el total del mes.</p>
+    <div class="card">
+      <div class="editing-note" id="sales-editing-note">✎ Estás editando una venta</div>
+      <form id="sales-form" novalidate>
+        <div class="grid">
+          <div class="field"><label for="s-shop" id="label-sales-shop">Tienda</label><select id="s-shop" required></select></div>
+          <div class="field"><label for="s-date" id="label-sales-date">Fecha</label><input type="date" id="s-date" required></div>
+          <div class="field"><label for="s-amount" id="label-sales-amount">Venta €</label><input type="number" id="s-amount" inputmode="decimal" min="0" step="0.01" placeholder="0.00" required></div>
+          <div class="field"><label for="s-note"><span id="label-sales-note">Nota</span> <small id="sales-note-hint">(opcional)</small></label><input type="text" id="s-note" autocomplete="off"></div>
+        </div>
+        <div class="form-error" id="sales-error" role="alert"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="sales-save-btn">Guardar venta</button>
+          <button type="button" class="btn" id="sales-cancel-edit" style="display:none">Cancelar</button>
+        </div>
+      </form>
+    </div>
+    <div class="list-total" id="sales-month-total" style="display:flex;margin-top:12px"><span id="sales-month-label">Ventas del mes</span><span id="sales-month-total-amt"></span></div>
   </section>
 
   <!-- ENTRIES -->
@@ -435,6 +472,23 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
   <section id="employees">
     <h2 id="employees-title">Personal: salario y anticipo</h2>
     <p class="sub" id="employees-sub">Para el mes seleccionado. Restante = salario − anticipo.</p>
+    <div class="card" style="margin-bottom:12px">
+      <div class="editing-note" id="staff-editing-note">✎ Estás editando personal</div>
+      <form id="staff-form" novalidate>
+        <div class="grid">
+          <div class="field"><label for="st-name" id="label-staff-name">Nombre</label><input type="text" id="st-name" autocomplete="off" required></div>
+          <div class="field"><label for="st-role" id="label-staff-role">Cargo</label><input type="text" id="st-role" autocomplete="off"></div>
+          <div class="field wide"><label for="st-shop" id="label-staff-shop">Tienda</label><select id="st-shop"></select></div>
+        </div>
+        <div class="form-error" id="staff-error" role="alert"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="staff-save-btn">Añadir personal</button>
+          <button type="button" class="btn" id="staff-cancel-edit" style="display:none">Cancelar</button>
+        </div>
+      </form>
+    </div>
+    <div id="staff-list"></div>
+    <h3 id="employee-summary-title" style="margin:18px 0 8px">Salario y anticipo del mes</h3>
     <div id="employee-summary"></div>
   </section>
 
@@ -530,7 +584,17 @@ var I18N = {
     imported:"Copia de seguridad importada",
     reportTitle:"SFTGO SL — Informe mensual de gastos", printed:"Impreso",
     reportTotals:"Totales por tienda y categoría", total:"Total", reportStaff:"Personal: salario y anticipo",
-    employeeCol:"Empleado", allEntries:"Todos los registros", noEntriesReport:"No hay registros este mes.", grandTotal:"Total general"
+    employeeCol:"Empleado", allEntries:"Todos los registros", noEntriesReport:"No hay registros este mes.", grandTotal:"Total general", sales:"Ventas", salesTitle:"Ventas", salesSub:"Añade ventas; se muestra solo el total del mes. Ventas − gastos = beneficio/pérdida.",
+    salesAmount:"Venta €", saveSale:"Guardar venta", editingSale:"✎ Estás editando una venta", saleAdded:"Venta añadida", saleUpdated:"Venta actualizada",
+    deleteSaleTitle:"¿Eliminar esta venta?",
+    monthSales:"Ventas del mes", monthExpenses:"Gastos del mes", netProfit:"Beneficio / pérdida", profit:"Beneficio", loss:"Pérdida",
+    salesWord:"Ventas", expensesWord:"Gastos", netWord:"Neto",
+    staffName:"Nombre", staffRole:"Cargo", staffShop:"Tienda", addStaff:"Añadir personal", saveStaff:"Guardar personal",
+    editingStaff:"✎ Estás editando personal", staffAdded:"Personal añadido", staffUpdated:"Personal actualizado",
+    deleteStaffTitle:"¿Eliminar a esta persona?", deleteStaffBody:"Sus registros de salario/anticipo se conservarán.",
+    errStaffName:"Escribe el nombre.", errStaffDuplicate:"Ese nombre ya existe.", allShopsOption:"Todas las tiendas",
+    ownerRole:"Propietario", staffRoleDefault:"Personal", selectEmployee:"— Elegir empleado —", summaryTitle:"Salario y anticipo del mes",
+    reportSales:"Ventas, gastos y neto por tienda",
   },
   en: {
     title:"SFTGO SL · Shop Expense Manager", language:"Language",
@@ -567,7 +631,17 @@ var I18N = {
     imported:"Backup imported",
     reportTitle:"SFTGO SL — Monthly Expense Report", printed:"Printed",
     reportTotals:"Totals by shop and category", total:"Total", reportStaff:"Staff salary & advance",
-    employeeCol:"Employee", allEntries:"All entries", noEntriesReport:"No entries this month.", grandTotal:"Grand total"
+    employeeCol:"Employee", allEntries:"All entries", noEntriesReport:"No entries this month.", grandTotal:"Grand total", sales:"Sales", salesTitle:"Sales", salesSub:"Add sales; only the monthly total is shown. Sales − expenses = profit/loss.",
+    salesAmount:"Sales €", saveSale:"Save Sale", editingSale:"✎ You are editing a sale", saleAdded:"Sale added", saleUpdated:"Sale updated",
+    deleteSaleTitle:"Delete this sale?",
+    monthSales:"Sales this month", monthExpenses:"Expenses this month", netProfit:"Profit / Loss", profit:"Profit", loss:"Loss",
+    salesWord:"Sales", expensesWord:"Expenses", netWord:"Net",
+    staffName:"Name", staffRole:"Role", staffShop:"Shop", addStaff:"Add Staff", saveStaff:"Save Staff",
+    editingStaff:"✎ You are editing staff", staffAdded:"Staff added", staffUpdated:"Staff updated",
+    deleteStaffTitle:"Delete this staff member?", deleteStaffBody:"Their salary/advance records will be kept.",
+    errStaffName:"Enter a name.", errStaffDuplicate:"That name already exists.", allShopsOption:"All shops",
+    ownerRole:"Owner", staffRoleDefault:"Staff", selectEmployee:"— Select employee —", summaryTitle:"Salary & advance this month",
+    reportSales:"Sales, expenses and net by shop",
   },
   bn: {
     title:"SFTGO SL · দোকানের খরচের হিসাব", language:"ভাষা",
@@ -604,7 +678,17 @@ var I18N = {
     imported:"ব্যাকআপ ফেরানো হয়েছে",
     reportTitle:"SFTGO SL — মাসের খরচের রিপোর্ট", printed:"ছাপা হয়েছে",
     reportTotals:"দোকান ও খাত অনুযায়ী মোট", total:"মোট", reportStaff:"কর্মচারী: বেতন ও অগ্রিম",
-    employeeCol:"কর্মচারী", allEntries:"সব এন্ট্রি", noEntriesReport:"এই মাসে কোনো এন্ট্রি নেই।", grandTotal:"সর্বমোট"
+    employeeCol:"কর্মচারী", allEntries:"সব এন্ট্রি", noEntriesReport:"এই মাসে কোনো এন্ট্রি নেই।", grandTotal:"সর্বমোট", sales:"বিক্রি", salesTitle:"বিক্রি", salesSub:"বিক্রি যোগ করুন; শুধু মাসের মোট দেখানো হবে। বিক্রি − খরচ = লাভ/ক্ষতি।",
+    salesAmount:"বিক্রি €", saveSale:"বিক্রি সংরক্ষণ", editingSale:"✎ আপনি একটি বিক্রি বদলাচ্ছেন", saleAdded:"বিক্রি যোগ হয়েছে", saleUpdated:"বিক্রি বদলানো হয়েছে",
+    deleteSaleTitle:"বিক্রি মুছবেন?",
+    monthSales:"এই মাসের বিক্রি", monthExpenses:"এই মাসের খরচ", netProfit:"লাভ / ক্ষতি", profit:"লাভ", loss:"ক্ষতি",
+    salesWord:"বিক্রি", expensesWord:"খরচ", netWord:"নেট",
+    staffName:"নাম", staffRole:"পদ", staffShop:"দোকান", addStaff:"কর্মচারী যোগ", saveStaff:"কর্মচারী সংরক্ষণ",
+    editingStaff:"✎ আপনি কর্মচারী বদলাচ্ছেন", staffAdded:"কর্মচারী যোগ হয়েছে", staffUpdated:"কর্মচারী বদলানো হয়েছে",
+    deleteStaffTitle:"এই কর্মচারী মুছবেন?", deleteStaffBody:"তার বেতন/অগ্রিমের রেকর্ড থেকে যাবে।",
+    errStaffName:"নাম দিন।", errStaffDuplicate:"এই নাম আগেই আছে।", allShopsOption:"সব দোকান",
+    ownerRole:"মালিক", staffRoleDefault:"কর্মচারী", selectEmployee:"— কর্মচারী বাছুন —", summaryTitle:"এই মাসের বেতন ও অগ্রিম",
+    reportSales:"দোকান অনুযায়ী বিক্রি, খরচ ও নেট",
   }
 };
 var lang = "es";
@@ -633,23 +717,73 @@ window.SFTGO_T = t;
 
 
 /* ---------- state ---------- */
-var entries = load();
+var DEFAULT_STAFF = [
+  { id:"staff-zia", name:"Zia", role:"Owner", shop:"all" },
+  { id:"staff-tawhid", name:"Tawhid", role:"Staff", shop:"all" },
+  { id:"staff-borshon", name:"Borshon", role:"Staff", shop:"all" },
+  { id:"staff-shaiful", name:"Shaiful", role:"Staff", shop:"all" },
+  { id:"staff-jafor", name:"Jafor", role:"Staff", shop:"all" },
+  { id:"staff-arafat", name:"Arafat", role:"Staff", shop:"all" },
+  { id:"staff-alif", name:"Alif", role:"Staff", shop:"all" }
+];
+var loadedData = loadData();
+var entries = loadedData.entries;
+var staff = loadedData.staff;
+var sales = loadedData.sales;
 var editingId = null;
+var editingSaleId = null;
+var editingStaffId = null;
 var shopFilter = "all";
 var pendingConfirm = null;
 
-function load(){
+function loadData(){
+  var out = { entries:[], staff:null, sales:[] };
   try{
     var raw = localStorage.getItem(STORAGE_KEY);
-    if(!raw) return [];
-    var data = JSON.parse(raw);
-    var list = Array.isArray(data) ? data : data.entries;
-    return Array.isArray(list) ? list.filter(validEntry) : [];
-  }catch(e){ return []; }
+    if(raw){
+      var data = JSON.parse(raw);
+      var list = Array.isArray(data) ? data : data.entries;
+      out.entries = Array.isArray(list) ? list.filter(validEntry) : [];
+      if(data && Array.isArray(data.staff)) out.staff = data.staff.filter(validStaff).map(cleanStaff);
+      if(data && Array.isArray(data.sales)) out.sales = data.sales.filter(validSale).map(cleanSale);
+    }
+  }catch(e){}
+  if(out.staff === null){
+    out.staff = DEFAULT_STAFF.map(cleanStaff);
+    /* keep names already used in old salary/advance records */
+    var seen = {};
+    out.staff.forEach(function(m){ seen[m.name.toLowerCase()] = true; });
+    out.entries.forEach(function(e){
+      var n = (e.employee || "").trim();
+      if(n && !seen[n.toLowerCase()]){
+        seen[n.toLowerCase()] = true;
+        out.staff.push({ id:"staff-" + n.toLowerCase().replace(/[^a-z0-9]+/g,"-"), name:n, role:"Staff", shop:e.shop || "all" });
+      }
+    });
+  }
+  return out;
 }
 function save(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({ app:"sftgo-shop-manager", version:1, entries:entries })); }
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({ app:"sftgo-shop-manager", version:2, entries:entries, staff:staff, sales:sales })); }
   catch(e){ toast(t("couldNotSave")); }
+}
+function validStaff(m){ return m && typeof m.id === "string" && typeof m.name === "string" && m.name.trim(); }
+function cleanStaff(m){
+  return { id:String(m.id), name:String(m.name).trim(), role:String(m.role || "Staff"),
+    shop:(m.shop === "all" || shopById(m.shop)) ? m.shop : "all" };
+}
+function validSale(x){
+  return x && typeof x.id === "string" && typeof x.date === "string" && shopById(x.shop) && isFinite(Number(x.amount));
+}
+function cleanSale(x){
+  return { id:String(x.id), shop:x.shop, date:x.date, amount:Math.round(Number(x.amount)*100)/100,
+    note:String(x.note || ""), createdAt:Number(x.createdAt) || 0 };
+}
+function newId(prefix){ return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function roleLabel(role){
+  if(role === "Owner") return t("ownerRole");
+  if(role === "Staff") return t("staffRoleDefault");
+  return role;
 }
 function validEntry(e){
   return e && typeof e.id === "string" && typeof e.date === "string" &&
@@ -690,6 +824,7 @@ monthPicker.value = currentMonth();
 /* ---------- build static controls ---------- */
 function buildControls(){
   var shopVal = $("f-shop").value, catVal = $("f-category").value, filterVal = $("category-filter").value;
+  var saleShopVal = $("s-shop").value, staffShopVal = $("st-shop").value, empVal = $("f-employee").value;
   $("f-shop").innerHTML = SHOPS.map(function(s){
     return '<option value="'+s.id+'">'+esc(s.name)+'</option>';
   }).join("");
@@ -701,12 +836,25 @@ function buildControls(){
     CATEGORIES.map(function(c){
       return '<option value="'+c.id+'">'+esc(catName(c))+'</option>';
     }).join("");
+  $("s-shop").innerHTML = SHOPS.map(function(s){ return '<option value="'+s.id+'">'+esc(s.name)+'</option>'; }).join("");
+  $("st-shop").innerHTML = '<option value="all">'+esc(t("allShopsOption"))+'</option>' +
+    SHOPS.map(function(s){ return '<option value="'+s.id+'">'+esc(s.name)+'</option>'; }).join("");
+  var empOptions = '<option value="">'+esc(t("selectEmployee"))+'</option>' + staff.map(function(m){
+    return '<option value="'+esc(m.name)+'">'+esc(m.name)+(m.role ? " ("+esc(roleLabel(m.role))+")" : "")+'</option>';
+  }).join("");
+  if(empVal && !staff.some(function(m){ return m.name === empVal; }))
+    empOptions += '<option value="'+esc(empVal)+'">'+esc(empVal)+'</option>';
+  $("f-employee").innerHTML = empOptions;
   if(shopVal) $("f-shop").value = shopVal;
   if(catVal) $("f-category").value = catVal;
   if(filterVal) $("category-filter").value = filterVal;
+  if(saleShopVal) $("s-shop").value = saleShopVal;
+  if(staffShopVal) $("st-shop").value = staffShopVal;
+  if(empVal) $("f-employee").value = empVal;
 }
 buildControls();
 $("f-date").value = todayISO();
+$("s-date").value = todayISO();
 
 function setText(id, key){ var el = $(id); if(el) el.textContent = t(key); }
 function applyLanguage(rerender){
@@ -719,7 +867,7 @@ function applyLanguage(rerender){
   $("next-month").setAttribute("aria-label", t("nextMonth"));
   $("jump-nav").setAttribute("aria-label", t("sections"));
   setText("nav-dashboard","dashboard"); setText("nav-add","addNav");
-  setText("nav-entries","entries"); setText("nav-employees","staff"); setText("nav-backup","backup");
+  setText("nav-sales","sales"); setText("nav-entries","entries"); setText("nav-employees","staff"); setText("nav-backup","backup");
   $("lock-btn").textContent = "🔒 " + t("lock");
   setText("dashboard-title","allShops"); setText("dashboard-sub","dashboardSub");
   setText("category-title","totalsByCategory");
@@ -728,7 +876,7 @@ function applyLanguage(rerender){
   setText("label-shop","shop"); setText("label-category","category");
   setText("label-date","date"); setText("label-amount","amount");
   setText("label-employee","employee"); setText("employee-hint","employeeHint");
-  $("f-employee").placeholder = t("employeePlaceholder");
+
   setText("label-note","note"); setText("note-hint","noteHint");
   $("f-note").placeholder = t("notePlaceholder");
   $("save-btn").textContent = t(editingId ? "saveChanges" : "save");
@@ -738,7 +886,17 @@ function applyLanguage(rerender){
   $("search").placeholder = t("searchPlaceholder");
   $("search").setAttribute("aria-label", t("search"));
   setText("shown-total-label","shownTotal");
+  setText("sales-title","salesTitle"); setText("sales-sub","salesSub");
+  setText("label-sales-shop","shop"); setText("label-sales-date","date");
+  setText("label-sales-amount","salesAmount"); setText("label-sales-note","note"); setText("sales-note-hint","noteHint");
+  setText("sales-editing-note","editingSale");
+  $("sales-save-btn").textContent = t(editingSaleId ? "saveChanges" : "saveSale");
+  setText("sales-cancel-edit","cancel"); setText("sales-month-label","monthSales");
   setText("employees-title","staffTitle"); setText("employees-sub","staffSub");
+  setText("label-staff-name","staffName"); setText("label-staff-role","staffRole"); setText("label-staff-shop","staffShop");
+  setText("staff-editing-note","editingStaff");
+  $("staff-save-btn").textContent = t(editingStaffId ? "saveStaff" : "addStaff");
+  setText("staff-cancel-edit","cancel"); setText("employee-summary-title","summaryTitle");
   setText("backup-title","backupTitle"); setText("backup-sub","backupSub");
   setText("export-btn","exportJson"); setText("import-label","importJson");
   $("print-btn").textContent = t($("print-report").className === "on" ? "hideReport" : "monthlyReport");
@@ -790,16 +948,29 @@ function monthEntries(){
   return entries.filter(function(e){ return e.date.slice(0,7) === ym; });
 }
 function sum(list){ return list.reduce(function(t,e){ return t + Number(e.amount); }, 0); }
+function monthSales(){ var ym = monthPicker.value || currentMonth(); return sales.filter(function(x){ return x.date.slice(0,7) === ym; }); }
+function netClass(n){ return n < 0 ? "neg" : "pos"; }
+function signedMoney(n){ return (n < 0 ? "−" : "+") + money(Math.abs(n)); }
 
 function render(){
   var ym = monthPicker.value || currentMonth();
   var list = monthEntries();
   var grand = sum(list);
+  var salesList = monthSales();
+  var salesTotal = sum(salesList);
+  var netTotal = salesTotal - grand;
 
   $("month-label").textContent = t("monthTotal", { month: monthName(ym) });
   $("grand-total").textContent = money(grand);
   $("grand-count").textContent = list.length ? entryCount(list.length) : t("noEntriesMonth");
   $("entries-sub").textContent = t("entriesSub", { month: monthName(ym) });
+
+  $("summary-grid").innerHTML =
+    '<div class="summary-card"><div class="k">'+esc(t("monthSales"))+'</div><div class="v pos">'+money(salesTotal)+'</div></div>' +
+    '<div class="summary-card"><div class="k">'+esc(t("monthExpenses"))+'</div><div class="v">'+money(grand)+'</div></div>' +
+    '<div class="summary-card"><div class="k">'+esc(t("netProfit"))+'</div><div class="v '+netClass(netTotal)+'">'+signedMoney(netTotal)+'</div></div>';
+
+  $("sales-month-total-amt").textContent = money(salesTotal);
 
   /* shop cards */
   $("shop-cards").innerHTML = SHOPS.map(function(s){
@@ -811,9 +982,12 @@ function render(){
         '<span class="v">'+money(v)+'</span></div>';
     }).join("");
     var share = grand > 0 ? Math.round(total / grand * 100) : 0;
+    var shopSales = sum(salesList.filter(function(x){ return x.shop === s.id; }));
+    var shopNet = shopSales - total;
     return '<button type="button" class="shop-card'+(shopFilter===s.id?" active":"")+'" data-shop="'+s.id+'">' +
       '<span class="shop-head"><span class="dot" style="background:'+s.color+'"></span>'+esc(s.name)+'</span>' +
-      '<span class="shop-total" style="display:block">'+money(total)+'</span>' +
+      '<span class="shop-total '+netClass(shopNet)+'" style="display:block">'+signedMoney(shopNet)+'</span>' +
+      '<span class="shop-meta" style="display:block">'+esc(t("salesWord"))+': '+money(shopSales)+' · '+esc(t("expensesWord"))+': '+money(total)+'</span>' +
       '<span class="shop-meta">'+entryCount(mine.length)+' · '+share+'% '+esc(t("shareOfTotal"))+'</span>' +
       '<span class="shop-break" style="display:grid">'+rows+'</span>' +
     '</button>';
@@ -847,9 +1021,9 @@ function render(){
 
   renderShopFilter();
   renderEntries(list);
+  renderStaff(list);
   renderEmployees(list);
-  renderEmployeeDatalist();
-  buildPrintReport(ym, list, grand);
+  buildPrintReport(ym, list, grand, salesList);
 }
 
 function renderEntries(monthList){
@@ -945,16 +1119,163 @@ function renderEmployees(list){
   }).join("") + '</div>';
 }
 
-function renderEmployeeDatalist(){
-  var names = {};
-  entries.forEach(function(e){
-    var n = (e.employee || "").trim();
-    if(n) names[n] = true;
+function staffMonthTotals(list, name){
+  var sal = 0, adv = 0;
+  list.forEach(function(e){
+    if((e.employee || "").trim().toLowerCase() !== name.trim().toLowerCase()) return;
+    if(e.category === "salary") sal += Number(e.amount);
+    if(e.category === "advance") adv += Number(e.amount);
   });
-  $("employee-list").innerHTML = Object.keys(names).sort().map(function(n){
-    return '<option value="'+esc(n)+'"></option>';
-  }).join("");
+  return { salary:sal, advance:adv };
 }
+
+function renderStaff(list){
+  if(!staff.length){
+    $("staff-list").innerHTML = '<div class="empty">'+t("emptyStaff")+'</div>';
+    return;
+  }
+  $("staff-list").innerHTML = '<div class="emp-grid">' + staff.map(function(m){
+    var tot = staffMonthTotals(list, m.name);
+    var shopName = m.shop === "all" ? t("allShopsOption") : shopById(m.shop).name;
+    return '<div class="emp-card"><div class="emp-name">'+esc(m.name)+' <span class="role-badge">'+esc(roleLabel(m.role || "Staff"))+'</span></div>' +
+      '<div class="emp-shop">'+esc(shopName)+'</div><div class="emp-rows">' +
+      '<div><span>'+esc(catName(catById("salary")))+'</span><span class="v">'+money(tot.salary)+'</span></div>' +
+      '<div><span>'+esc(catName(catById("advance")))+'</span><span class="v">'+money(tot.advance)+'</span></div>' +
+      '<div class="remain"><span>'+esc(t("remaining"))+'</span><span class="v">'+money(tot.salary - tot.advance)+'</span></div></div>' +
+      '<div class="staff-actions"><button type="button" class="icon-btn" data-staff-edit="'+esc(m.id)+'">'+esc(t("edit"))+'</button>' +
+      '<button type="button" class="icon-btn del" data-staff-del="'+esc(m.id)+'">'+esc(t("delete"))+'</button></div></div>';
+  }).join("") + '</div>';
+  var eb = $("staff-list").querySelectorAll("[data-staff-edit]");
+  for(var i=0;i<eb.length;i++) eb[i].addEventListener("click", function(){ startStaffEdit(this.getAttribute("data-staff-edit")); });
+  var db = $("staff-list").querySelectorAll("[data-staff-del]");
+  for(var j=0;j<db.length;j++) db[j].addEventListener("click", function(){ askDeleteStaff(this.getAttribute("data-staff-del")); });
+}
+
+function showBoxError(id, msg){
+  var box = $(id);
+  box.textContent = msg || "";
+  box.className = "form-error" + (msg ? " on" : "");
+}
+
+function resetSaleForm(){
+  var shop = $("s-shop").value;
+  editingSaleId = null;
+  $("sales-form").reset();
+  if(shop) $("s-shop").value = shop;
+  $("s-date").value = todayISO();
+  $("sales-editing-note").className = "editing-note";
+  $("sales-cancel-edit").style.display = "none";
+  $("sales-save-btn").textContent = t("saveSale");
+  showBoxError("sales-error", "");
+}
+function startSaleEdit(id){
+  var x = null;
+  sales.forEach(function(v){ if(v.id === id) x = v; });
+  if(!x) return;
+  editingSaleId = id;
+  $("s-shop").value = x.shop; $("s-date").value = x.date;
+  $("s-amount").value = x.amount; $("s-note").value = x.note || "";
+  $("sales-editing-note").className = "editing-note on";
+  $("sales-cancel-edit").style.display = "";
+  $("sales-save-btn").textContent = t("saveChanges");
+  showBoxError("sales-error", "");
+  document.getElementById("sales").scrollIntoView({ behavior:"smooth" });
+}
+function askDeleteSale(id){
+  var x = null;
+  sales.forEach(function(v){ if(v.id === id) x = v; });
+  if(!x) return;
+  askConfirm(t("deleteSaleTitle"),
+    shopById(x.shop).name + " — " + money(x.amount) + " (" + fmtDate(x.date) + ")",
+    function(){
+      sales = sales.filter(function(v){ return v.id !== id; });
+      if(editingSaleId === id) resetSaleForm();
+      save(); render(); toast(t("deleted"));
+    });
+}
+$("sales-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var shop = $("s-shop").value, date = $("s-date").value;
+  var amount = parseFloat(String($("s-amount").value).replace(",", "."));
+  var note = $("s-note").value.trim();
+  if(!date) return showBoxError("sales-error", t("errDate"));
+  if(!isFinite(amount) || amount <= 0) return showBoxError("sales-error", t("errAmount"));
+  showBoxError("sales-error", "");
+  amount = Math.round(amount * 100) / 100;
+  if(editingSaleId){
+    sales.forEach(function(x){ if(x.id === editingSaleId){ x.shop = shop; x.date = date; x.amount = amount; x.note = note; } });
+    toast(t("saleUpdated"));
+  }else{
+    sales.push({ id:newId("s"), shop:shop, date:date, amount:amount, note:note, createdAt:Date.now() });
+    toast(t("saleAdded"));
+  }
+  save();
+  monthPicker.value = date.slice(0,7);
+  resetSaleForm();
+  render();
+});
+$("sales-cancel-edit").addEventListener("click", resetSaleForm);
+
+function resetStaffForm(){
+  editingStaffId = null;
+  $("staff-form").reset();
+  $("st-shop").value = "all";
+  $("staff-editing-note").className = "editing-note";
+  $("staff-cancel-edit").style.display = "none";
+  $("staff-save-btn").textContent = t("addStaff");
+  showBoxError("staff-error", "");
+}
+function startStaffEdit(id){
+  var m = null;
+  staff.forEach(function(v){ if(v.id === id) m = v; });
+  if(!m) return;
+  editingStaffId = id;
+  $("st-name").value = m.name; $("st-role").value = m.role || ""; $("st-shop").value = m.shop || "all";
+  $("staff-editing-note").className = "editing-note on";
+  $("staff-cancel-edit").style.display = "";
+  $("staff-save-btn").textContent = t("saveStaff");
+  showBoxError("staff-error", "");
+  document.getElementById("employees").scrollIntoView({ behavior:"smooth" });
+}
+function askDeleteStaff(id){
+  var m = null;
+  staff.forEach(function(v){ if(v.id === id) m = v; });
+  if(!m) return;
+  askConfirm(t("deleteStaffTitle"), m.name + " — " + t("deleteStaffBody"), function(){
+    staff = staff.filter(function(v){ return v.id !== id; });
+    if(editingStaffId === id) resetStaffForm();
+    save(); buildControls(); render(); toast(t("deleted"));
+  });
+}
+$("staff-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var name = $("st-name").value.trim();
+  var role = $("st-role").value.trim() || "Staff";
+  var shop = $("st-shop").value;
+  if(!name) return showBoxError("staff-error", t("errStaffName"));
+  var duplicate = staff.some(function(m){
+    return m.id !== editingStaffId && m.name.trim().toLowerCase() === name.toLowerCase();
+  });
+  if(duplicate) return showBoxError("staff-error", t("errStaffDuplicate"));
+  showBoxError("staff-error", "");
+  if(editingStaffId){
+    staff.forEach(function(m){
+      if(m.id === editingStaffId){
+        var oldName = m.name;
+        m.name = name; m.role = role; m.shop = shop;
+        if(oldName !== name) entries.forEach(function(e){
+          if((e.employee || "").trim().toLowerCase() === oldName.trim().toLowerCase()) e.employee = name;
+        });
+      }
+    });
+    toast(t("staffUpdated"));
+  }else{
+    staff.push({ id:newId("staff-"), name:name, role:role, shop:shop });
+    toast(t("staffAdded"));
+  }
+  save(); resetStaffForm(); buildControls(); render();
+});
+$("staff-cancel-edit").addEventListener("click", resetStaffForm);
 
 /* ---------- add / edit / delete ---------- */
 function showError(msg){
@@ -1025,6 +1346,11 @@ function startEdit(id){
   $("f-category").value = e.category;
   $("f-date").value = e.date;
   $("f-amount").value = e.amount;
+  if(e.employee && !staff.some(function(m){ return m.name === e.employee; })){
+    var opt = document.createElement("option");
+    opt.value = e.employee; opt.textContent = e.employee;
+    $("f-employee").appendChild(opt);
+  }
   $("f-employee").value = e.employee || "";
   $("f-note").value = e.note || "";
   $("editing-note").className = "editing-note on";
@@ -1099,8 +1425,8 @@ $("search").addEventListener("input", render);
 /* ---------- export / import ---------- */
 $("export-btn").addEventListener("click", function(){
   var payload = {
-    app: "sftgo-shop-manager", version: 1,
-    exportedAt: new Date().toISOString(), entries: entries
+    app: "sftgo-shop-manager", version: 2,
+    exportedAt: new Date().toISOString(), entries: entries, staff: staff, sales: sales
   };
   var blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
   var a = document.createElement("a");
@@ -1109,7 +1435,7 @@ $("export-btn").addEventListener("click", function(){
   document.body.appendChild(a);
   a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  toast(t("backupDownloaded") + " (" + entries.length + ")");
+  toast(t("backupDownloaded") + " (" + entries.length + " + " + sales.length + ")");
 });
 
 $("import-file").addEventListener("change", function(){
@@ -1131,13 +1457,19 @@ $("import-file").addEventListener("change", function(){
         createdAt: Number(e.createdAt) || 0
       };
     });
+    var cleanStaff = (parsed && Array.isArray(parsed.staff))
+      ? parsed.staff.filter(validStaff).map(cleanStaff) : null;
+    var cleanSales = (parsed && Array.isArray(parsed.sales))
+      ? parsed.sales.filter(validSale).map(cleanSale) : [];
     askConfirm(
       t("importTitle"),
       t("importBody", { incoming: clean.length, current: entries.length }),
       function(){
         entries = clean;
-        resetForm(false);
-        save(); render();
+        sales = cleanSales;
+        if(cleanStaff !== null) staff = cleanStaff;
+        resetForm(false); resetSaleForm(); resetStaffForm();
+        save(); buildControls(); render();
         toast(t("imported"));
       }
     );
@@ -1146,7 +1478,7 @@ $("import-file").addEventListener("change", function(){
 });
 
 /* ---------- print report ---------- */
-function buildPrintReport(ym, list, grand){
+function buildPrintReport(ym, list, grand, salesList){
   var sorted = list.slice().sort(function(a,b){
     return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
   });
@@ -1174,6 +1506,15 @@ function buildPrintReport(ym, list, grand){
       '<td>'+esc(e.note||"")+'</td><td class="num">'+money(e.amount)+'</td></tr>';
   }).join("");
 
+  salesList = salesList || [];
+  var salesGrand = sum(salesList);
+  var salesShopRows = SHOPS.map(function(sh){
+    var sv = sum(salesList.filter(function(x){ return x.shop === sh.id; }));
+    var ev = sum(list.filter(function(e){ return e.shop === sh.id; }));
+    return '<tr><td>'+esc(sh.name)+'</td><td class="num">'+money(sv)+'</td><td class="num">'+money(ev)+
+      '</td><td class="num"><strong>'+signedMoney(sv - ev)+'</strong></td></tr>';
+  }).join("");
+
   $("print-report").innerHTML =
     '<h1>'+esc(t("reportTitle"))+'</h1>' +
     '<p>'+esc(monthName(ym))+' · '+esc(t("printed"))+' '+esc(fmtDate(todayISO()))+'</p>' +
@@ -1194,7 +1535,13 @@ function buildPrintReport(ym, list, grand){
       ? '<table><tr><th>'+esc(t("date"))+'</th><th>'+esc(t("shop"))+'</th><th>'+esc(t("category"))+'</th><th>'+esc(t("employeeCol"))+'</th><th>'+esc(t("note"))+'</th><th class="num">'+esc(t("amount"))+'</th></tr>' +
         entryRows + '</table>'
       : '<p>'+esc(t("noEntriesReport"))+'</p>') +
-    '<p class="grand">'+esc(t("grandTotal"))+': '+money(grand)+'</p>';
+    '<h2>'+esc(t("reportSales"))+'</h2>' +
+    '<table><tr><th>'+esc(t("shop"))+'</th><th class="num">'+esc(t("salesWord"))+'</th><th class="num">'+esc(t("expensesWord"))+
+      '</th><th class="num">'+esc(t("netWord"))+'</th></tr>' + salesShopRows +
+      '<tr><td><strong>'+esc(t("allShops"))+'</strong></td><td class="num"><strong>'+money(salesGrand)+'</strong></td>'+
+      '<td class="num"><strong>'+money(grand)+'</strong></td><td class="num"><strong>'+signedMoney(salesGrand - grand)+'</strong></td></tr></table>' +
+    '<p class="grand">'+esc(t("monthSales"))+': '+money(salesGrand)+' · '+esc(t("monthExpenses"))+': '+money(grand)+
+      ' · '+esc(t("netProfit"))+': '+signedMoney(salesGrand - grand)+'</p>';
 }
 
 $("print-btn").addEventListener("click", function(){
