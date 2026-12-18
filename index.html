@@ -194,6 +194,7 @@ form .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* ---------- summary / staff / sales ---------- */
 .summary-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
 @media(min-width:640px){.summary-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1024px){.summary-grid{grid-template-columns:repeat(5,1fr)}}
 .summary-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
 .summary-card .k{color:var(--muted);font-weight:700;font-size:.92rem}
 .summary-card .v{font-family:Archivo,sans-serif;font-size:1.7rem;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
@@ -361,6 +362,7 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
     <a href="#dashboard" id="nav-dashboard">Panel</a>
     <a href="#add" id="nav-add">＋ Añadir gasto</a>
     <a href="#sales" id="nav-sales">Ventas</a>
+    <a href="#other-income" id="nav-other-income">Otros ingresos</a>
     <a href="#entries" id="nav-entries">Registros</a>
     <a href="#employees" id="nav-employees">Personal</a>
     <a href="#backup" id="nav-backup">Copia de seguridad</a>
@@ -451,6 +453,30 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
       </form>
     </div>
     <div class="list-total" id="sales-month-total" style="display:flex;margin-top:12px"><span id="sales-month-label">Ventas del mes</span><span id="sales-month-total-amt"></span></div>
+  </section>
+
+  <!-- OTHER INCOME -->
+  <section id="other-income">
+    <h2 id="other-income-title">Otros ingresos</h2>
+    <p class="sub" id="other-income-sub">Paquetes de entrega, socios y otros. Se muestra solo el total del mes.</p>
+    <div class="card">
+      <form id="other-income-form" novalidate>
+        <div class="grid">
+          <div class="field"><label for="o-shop" id="label-other-shop">Tienda</label><select id="o-shop" required></select></div>
+          <div class="field"><label for="o-type" id="label-other-type">Tipo</label><select id="o-type" required></select></div>
+          <div class="field"><label for="o-date" id="label-other-date">Fecha</label><input type="date" id="o-date" required></div>
+          <div class="field"><label for="o-amount" id="label-other-amount">Ingreso €</label><input type="number" id="o-amount" inputmode="decimal" min="0" step="0.01" placeholder="0.00" required></div>
+          <div class="field wide"><label for="o-note"><span id="label-other-note">Origen / nota</span> <small id="other-note-hint">(opcional)</small></label><input type="text" id="o-note" autocomplete="off"></div>
+        </div>
+        <div class="form-error" id="other-income-error" role="alert"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="other-income-save-btn">Guardar ingreso</button>
+        </div>
+      </form>
+    </div>
+    <div class="card" style="margin-top:12px"><div id="other-income-totals"></div>
+      <div class="list-total"><span id="other-income-month-label">Otros ingresos del mes</span><span id="other-income-month-total-amt"></span></div>
+    </div>
   </section>
 
   <!-- ENTRIES -->
@@ -544,6 +570,11 @@ var CATEGORIES = [
   { id:"advance",     es:"Anticipo",    bn:"অগ্রিম",      en:"Advance",     color:"#7c3aed" },
   { id:"other",       es:"Otros",       bn:"অন্যান্য",    en:"Other",       color:"#5c6f6a" }
 ];
+var INCOME_TYPES = [
+  { id:"delivery", es:"Paquetes de entrega", en:"Delivery packages", bn:"ডেলিভারি প্যাকেজ", color:"#0b6b5c" },
+  { id:"partners", es:"Socios / partners", en:"Partners", bn:"পার্টনার", color:"#1d4ed8" },
+  { id:"other", es:"Otros", en:"Other", bn:"অন্যান্য", color:"#5c6f6a" }
+];
 var STORAGE_KEY = "sftgo-shop-manager-v1";
 
 /* ---------- language (Spanish default, English, Bengali) ---------- */
@@ -594,7 +625,12 @@ var I18N = {
     deleteStaffTitle:"¿Eliminar a esta persona?", deleteStaffBody:"Sus registros de salario/anticipo se conservarán.",
     errStaffName:"Escribe el nombre.", errStaffDuplicate:"Ese nombre ya existe.", allShopsOption:"Todas las tiendas",
     ownerRole:"Propietario", staffRoleDefault:"Personal", selectEmployee:"— Elegir empleado —", summaryTitle:"Salario y anticipo del mes",
-    reportSales:"Ventas, gastos y neto por tienda",
+    reportSales:"Ventas, otros ingresos, ingreso total, gastos y neto por tienda",
+    otherIncome:"Otros ingresos", otherIncomeTitle:"Otros ingresos",
+    otherIncomeSub:"Paquetes de entrega, socios y otros ingresos. Se muestra solo el total del mes.",
+    incomeType:"Tipo", incomeAmount:"Ingreso €", saveIncome:"Guardar ingreso", incomeAdded:"Ingreso añadido",
+    sourceNote:"Origen / nota", monthOtherIncome:"Otros ingresos del mes", totalIncome:"Ingreso total",
+    otherIncomeWord:"Otros ingresos", totalIncomeWord:"Ingreso total",
   },
   en: {
     title:"SFTGO SL · Shop Expense Manager", language:"Language",
@@ -641,7 +677,12 @@ var I18N = {
     deleteStaffTitle:"Delete this staff member?", deleteStaffBody:"Their salary/advance records will be kept.",
     errStaffName:"Enter a name.", errStaffDuplicate:"That name already exists.", allShopsOption:"All shops",
     ownerRole:"Owner", staffRoleDefault:"Staff", selectEmployee:"— Select employee —", summaryTitle:"Salary & advance this month",
-    reportSales:"Sales, expenses and net by shop",
+    reportSales:"Sales, other income, total income, expenses and net by shop",
+    otherIncome:"Other Income", otherIncomeTitle:"Other Income",
+    otherIncomeSub:"Delivery packages, partners and other income. Only the monthly total is shown.",
+    incomeType:"Type", incomeAmount:"Income €", saveIncome:"Save Income", incomeAdded:"Income added",
+    sourceNote:"Source / note", monthOtherIncome:"Other income this month", totalIncome:"Total income",
+    otherIncomeWord:"Other income", totalIncomeWord:"Total income",
   },
   bn: {
     title:"SFTGO SL · দোকানের খরচের হিসাব", language:"ভাষা",
@@ -688,7 +729,12 @@ var I18N = {
     deleteStaffTitle:"এই কর্মচারী মুছবেন?", deleteStaffBody:"তার বেতন/অগ্রিমের রেকর্ড থেকে যাবে।",
     errStaffName:"নাম দিন।", errStaffDuplicate:"এই নাম আগেই আছে।", allShopsOption:"সব দোকান",
     ownerRole:"মালিক", staffRoleDefault:"কর্মচারী", selectEmployee:"— কর্মচারী বাছুন —", summaryTitle:"এই মাসের বেতন ও অগ্রিম",
-    reportSales:"দোকান অনুযায়ী বিক্রি, খরচ ও নেট",
+    reportSales:"দোকান অনুযায়ী বিক্রি, অন্য আয়, মোট আয়, খরচ ও নেট",
+    otherIncome:"অন্য আয়", otherIncomeTitle:"অন্য আয়",
+    otherIncomeSub:"ডেলিভারি প্যাকেজ, পার্টনার ও অন্য আয়। শুধু মাসের মোট দেখানো হবে।",
+    incomeType:"ধরন", incomeAmount:"আয় €", saveIncome:"আয় সংরক্ষণ", incomeAdded:"আয় যোগ হয়েছে",
+    sourceNote:"উৎস / নোট", monthOtherIncome:"এই মাসের অন্য আয়", totalIncome:"মোট আয়",
+    otherIncomeWord:"অন্য আয়", totalIncomeWord:"মোট আয়",
   }
 };
 var lang = "es";
@@ -730,6 +776,7 @@ var loadedData = loadData();
 var entries = loadedData.entries;
 var staff = loadedData.staff;
 var sales = loadedData.sales;
+var otherIncome = loadedData.otherIncome;
 var editingId = null;
 var editingSaleId = null;
 var editingStaffId = null;
@@ -737,7 +784,7 @@ var shopFilter = "all";
 var pendingConfirm = null;
 
 function loadData(){
-  var out = { entries:[], staff:null, sales:[] };
+  var out = { entries:[], staff:null, sales:[], otherIncome:[] };
   try{
     var raw = localStorage.getItem(STORAGE_KEY);
     if(raw){
@@ -746,6 +793,7 @@ function loadData(){
       out.entries = Array.isArray(list) ? list.filter(validEntry) : [];
       if(data && Array.isArray(data.staff)) out.staff = data.staff.filter(validStaff).map(cleanStaff);
       if(data && Array.isArray(data.sales)) out.sales = data.sales.filter(validSale).map(cleanSale);
+      if(data && Array.isArray(data.otherIncome)) out.otherIncome = data.otherIncome.filter(validOtherIncome).map(cleanOtherIncome);
     }
   }catch(e){}
   if(out.staff === null){
@@ -764,7 +812,7 @@ function loadData(){
   return out;
 }
 function save(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({ app:"sftgo-shop-manager", version:2, entries:entries, staff:staff, sales:sales })); }
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({ app:"sftgo-shop-manager", version:3, entries:entries, staff:staff, sales:sales, otherIncome:otherIncome })); }
   catch(e){ toast(t("couldNotSave")); }
 }
 function validStaff(m){ return m && typeof m.id === "string" && typeof m.name === "string" && m.name.trim(); }
@@ -777,6 +825,14 @@ function validSale(x){
 }
 function cleanSale(x){
   return { id:String(x.id), shop:x.shop, date:x.date, amount:Math.round(Number(x.amount)*100)/100,
+    note:String(x.note || ""), createdAt:Number(x.createdAt) || 0 };
+}
+function incomeTypeById(id){ for(var i=0;i<INCOME_TYPES.length;i++) if(INCOME_TYPES[i].id===id) return INCOME_TYPES[i]; return null; }
+function validOtherIncome(x){
+  return x && typeof x.id === "string" && typeof x.date === "string" && shopById(x.shop) && incomeTypeById(x.type) && isFinite(Number(x.amount));
+}
+function cleanOtherIncome(x){
+  return { id:String(x.id), shop:x.shop, type:x.type, date:x.date, amount:Math.round(Number(x.amount)*100)/100,
     note:String(x.note || ""), createdAt:Number(x.createdAt) || 0 };
 }
 function newId(prefix){ return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
@@ -825,6 +881,7 @@ monthPicker.value = currentMonth();
 function buildControls(){
   var shopVal = $("f-shop").value, catVal = $("f-category").value, filterVal = $("category-filter").value;
   var saleShopVal = $("s-shop").value, staffShopVal = $("st-shop").value, empVal = $("f-employee").value;
+  var otherShopVal = $("o-shop").value, otherTypeVal = $("o-type").value;
   $("f-shop").innerHTML = SHOPS.map(function(s){
     return '<option value="'+s.id+'">'+esc(s.name)+'</option>';
   }).join("");
@@ -837,6 +894,8 @@ function buildControls(){
       return '<option value="'+c.id+'">'+esc(catName(c))+'</option>';
     }).join("");
   $("s-shop").innerHTML = SHOPS.map(function(s){ return '<option value="'+s.id+'">'+esc(s.name)+'</option>'; }).join("");
+  $("o-shop").innerHTML = SHOPS.map(function(s){ return '<option value="'+s.id+'">'+esc(s.name)+'</option>'; }).join("");
+  $("o-type").innerHTML = INCOME_TYPES.map(function(x){ return '<option value="'+x.id+'">'+esc(x[lang] || x.es)+'</option>'; }).join("");
   $("st-shop").innerHTML = '<option value="all">'+esc(t("allShopsOption"))+'</option>' +
     SHOPS.map(function(s){ return '<option value="'+s.id+'">'+esc(s.name)+'</option>'; }).join("");
   var empOptions = '<option value="">'+esc(t("selectEmployee"))+'</option>' + staff.map(function(m){
@@ -849,12 +908,15 @@ function buildControls(){
   if(catVal) $("f-category").value = catVal;
   if(filterVal) $("category-filter").value = filterVal;
   if(saleShopVal) $("s-shop").value = saleShopVal;
+  if(otherShopVal) $("o-shop").value = otherShopVal;
+  if(otherTypeVal) $("o-type").value = otherTypeVal;
   if(staffShopVal) $("st-shop").value = staffShopVal;
   if(empVal) $("f-employee").value = empVal;
 }
 buildControls();
 $("f-date").value = todayISO();
 $("s-date").value = todayISO();
+$("o-date").value = todayISO();
 
 function setText(id, key){ var el = $(id); if(el) el.textContent = t(key); }
 function applyLanguage(rerender){
@@ -867,7 +929,7 @@ function applyLanguage(rerender){
   $("next-month").setAttribute("aria-label", t("nextMonth"));
   $("jump-nav").setAttribute("aria-label", t("sections"));
   setText("nav-dashboard","dashboard"); setText("nav-add","addNav");
-  setText("nav-sales","sales"); setText("nav-entries","entries"); setText("nav-employees","staff"); setText("nav-backup","backup");
+  setText("nav-sales","sales"); setText("nav-other-income","otherIncome"); setText("nav-entries","entries"); setText("nav-employees","staff"); setText("nav-backup","backup");
   $("lock-btn").textContent = "🔒 " + t("lock");
   setText("dashboard-title","allShops"); setText("dashboard-sub","dashboardSub");
   setText("category-title","totalsByCategory");
@@ -892,6 +954,10 @@ function applyLanguage(rerender){
   setText("sales-editing-note","editingSale");
   $("sales-save-btn").textContent = t(editingSaleId ? "saveChanges" : "saveSale");
   setText("sales-cancel-edit","cancel"); setText("sales-month-label","monthSales");
+  setText("other-income-title","otherIncomeTitle"); setText("other-income-sub","otherIncomeSub");
+  setText("label-other-shop","shop"); setText("label-other-type","incomeType"); setText("label-other-date","date");
+  setText("label-other-amount","incomeAmount"); setText("label-other-note","sourceNote"); setText("other-note-hint","noteHint");
+  setText("other-income-save-btn","saveIncome"); setText("other-income-month-label","monthOtherIncome");
   setText("employees-title","staffTitle"); setText("employees-sub","staffSub");
   setText("label-staff-name","staffName"); setText("label-staff-role","staffRole"); setText("label-staff-shop","staffShop");
   setText("staff-editing-note","editingStaff");
@@ -948,6 +1014,7 @@ function monthEntries(){
   return entries.filter(function(e){ return e.date.slice(0,7) === ym; });
 }
 function sum(list){ return list.reduce(function(t,e){ return t + Number(e.amount); }, 0); }
+function monthOtherIncome(){ var ym = monthPicker.value || currentMonth(); return otherIncome.filter(function(x){ return x.date.slice(0,7) === ym; }); }
 function monthSales(){ var ym = monthPicker.value || currentMonth(); return sales.filter(function(x){ return x.date.slice(0,7) === ym; }); }
 function netClass(n){ return n < 0 ? "neg" : "pos"; }
 function signedMoney(n){ return (n < 0 ? "−" : "+") + money(Math.abs(n)); }
@@ -958,7 +1025,10 @@ function render(){
   var grand = sum(list);
   var salesList = monthSales();
   var salesTotal = sum(salesList);
-  var netTotal = salesTotal - grand;
+  var otherList = monthOtherIncome();
+  var otherTotal = sum(otherList);
+  var incomeTotal = salesTotal + otherTotal;
+  var netTotal = incomeTotal - grand;
 
   $("month-label").textContent = t("monthTotal", { month: monthName(ym) });
   $("grand-total").textContent = money(grand);
@@ -967,10 +1037,25 @@ function render(){
 
   $("summary-grid").innerHTML =
     '<div class="summary-card"><div class="k">'+esc(t("monthSales"))+'</div><div class="v pos">'+money(salesTotal)+'</div></div>' +
+    '<div class="summary-card"><div class="k">'+esc(t("monthOtherIncome"))+'</div><div class="v pos">'+money(otherTotal)+'</div></div>' +
+    '<div class="summary-card"><div class="k">'+esc(t("totalIncome"))+'</div><div class="v pos">'+money(incomeTotal)+'</div></div>' +
     '<div class="summary-card"><div class="k">'+esc(t("monthExpenses"))+'</div><div class="v">'+money(grand)+'</div></div>' +
     '<div class="summary-card"><div class="k">'+esc(t("netProfit"))+'</div><div class="v '+netClass(netTotal)+'">'+signedMoney(netTotal)+'</div></div>';
 
   $("sales-month-total-amt").textContent = money(salesTotal);
+  $("other-income-month-total-amt").textContent = money(otherTotal);
+  var maxOther = 0;
+  var otherRows = INCOME_TYPES.map(function(x){
+    var mine = otherList.filter(function(v){ return v.type === x.id; });
+    var v = sum(mine); if(v > maxOther) maxOther = v;
+    return { type:x, total:v, count:mine.length };
+  });
+  $("other-income-totals").innerHTML = otherRows.map(function(r){
+    var pct = maxOther > 0 ? (r.total / maxOther * 100) : 0;
+    return '<div class="cat-row"><div class="cat-name">'+esc(r.type[lang] || r.type.es)+'</div>' +
+      '<div class="bar"><i style="width:'+pct+'%;background:'+r.type.color+'"></i></div>' +
+      '<div class="cat-amt">'+money(r.total)+'<small>'+itemCount(r.count)+'</small></div></div>';
+  }).join("");
 
   /* shop cards */
   $("shop-cards").innerHTML = SHOPS.map(function(s){
@@ -983,11 +1068,14 @@ function render(){
     }).join("");
     var share = grand > 0 ? Math.round(total / grand * 100) : 0;
     var shopSales = sum(salesList.filter(function(x){ return x.shop === s.id; }));
-    var shopNet = shopSales - total;
+    var shopOther = sum(otherList.filter(function(x){ return x.shop === s.id; }));
+    var shopIncome = shopSales + shopOther;
+    var shopNet = shopIncome - total;
     return '<button type="button" class="shop-card'+(shopFilter===s.id?" active":"")+'" data-shop="'+s.id+'">' +
       '<span class="shop-head"><span class="dot" style="background:'+s.color+'"></span>'+esc(s.name)+'</span>' +
       '<span class="shop-total '+netClass(shopNet)+'" style="display:block">'+signedMoney(shopNet)+'</span>' +
-      '<span class="shop-meta" style="display:block">'+esc(t("salesWord"))+': '+money(shopSales)+' · '+esc(t("expensesWord"))+': '+money(total)+'</span>' +
+      '<span class="shop-meta" style="display:block">'+esc(t("salesWord"))+': '+money(shopSales)+' · '+esc(t("otherIncomeWord"))+': '+money(shopOther)+'</span>' +
+      '<span class="shop-meta" style="display:block">'+esc(t("totalIncomeWord"))+': '+money(shopIncome)+' · '+esc(t("expensesWord"))+': '+money(total)+'</span>' +
       '<span class="shop-meta">'+entryCount(mine.length)+' · '+share+'% '+esc(t("shareOfTotal"))+'</span>' +
       '<span class="shop-break" style="display:grid">'+rows+'</span>' +
     '</button>';
@@ -1023,7 +1111,7 @@ function render(){
   renderEntries(list);
   renderStaff(list);
   renderEmployees(list);
-  buildPrintReport(ym, list, grand, salesList);
+  buildPrintReport(ym, list, grand, salesList, otherList);
 }
 
 function renderEntries(monthList){
@@ -1215,6 +1303,24 @@ $("sales-form").addEventListener("submit", function(ev){
   render();
 });
 $("sales-cancel-edit").addEventListener("click", resetSaleForm);
+
+$("other-income-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var shop = $("o-shop").value, type = $("o-type").value, date = $("o-date").value;
+  var amount = parseFloat(String($("o-amount").value).replace(",", "."));
+  var note = $("o-note").value.trim();
+  if(!date) return showBoxError("other-income-error", t("errDate"));
+  if(!isFinite(amount) || amount <= 0) return showBoxError("other-income-error", t("errAmount"));
+  showBoxError("other-income-error", "");
+  otherIncome.push({ id:newId("o"), shop:shop, type:type, date:date,
+    amount:Math.round(amount * 100) / 100, note:note, createdAt:Date.now() });
+  toast(t("incomeAdded"));
+  save();
+  monthPicker.value = date.slice(0,7);
+  $("other-income-form").reset();
+  $("o-shop").value = shop; $("o-type").value = type; $("o-date").value = todayISO();
+  render();
+});
 
 function resetStaffForm(){
   editingStaffId = null;
@@ -1425,8 +1531,8 @@ $("search").addEventListener("input", render);
 /* ---------- export / import ---------- */
 $("export-btn").addEventListener("click", function(){
   var payload = {
-    app: "sftgo-shop-manager", version: 2,
-    exportedAt: new Date().toISOString(), entries: entries, staff: staff, sales: sales
+    app: "sftgo-shop-manager", version: 3,
+    exportedAt: new Date().toISOString(), entries: entries, staff: staff, sales: sales, otherIncome: otherIncome
   };
   var blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
   var a = document.createElement("a");
@@ -1461,12 +1567,15 @@ $("import-file").addEventListener("change", function(){
       ? parsed.staff.filter(validStaff).map(cleanStaff) : null;
     var cleanSales = (parsed && Array.isArray(parsed.sales))
       ? parsed.sales.filter(validSale).map(cleanSale) : [];
+    var cleanOther = (parsed && Array.isArray(parsed.otherIncome))
+      ? parsed.otherIncome.filter(validOtherIncome).map(cleanOtherIncome) : [];
     askConfirm(
       t("importTitle"),
       t("importBody", { incoming: clean.length, current: entries.length }),
       function(){
         entries = clean;
         sales = cleanSales;
+        otherIncome = cleanOther;
         if(cleanStaff !== null) staff = cleanStaff;
         resetForm(false); resetSaleForm(); resetStaffForm();
         save(); buildControls(); render();
@@ -1478,7 +1587,7 @@ $("import-file").addEventListener("change", function(){
 });
 
 /* ---------- print report ---------- */
-function buildPrintReport(ym, list, grand, salesList){
+function buildPrintReport(ym, list, grand, salesList, otherList){
   var sorted = list.slice().sort(function(a,b){
     return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
   });
@@ -1507,12 +1616,20 @@ function buildPrintReport(ym, list, grand, salesList){
   }).join("");
 
   salesList = salesList || [];
+  otherList = otherList || [];
   var salesGrand = sum(salesList);
+  var otherGrand = sum(otherList);
+  var incomeGrand = salesGrand + otherGrand;
   var salesShopRows = SHOPS.map(function(sh){
     var sv = sum(salesList.filter(function(x){ return x.shop === sh.id; }));
+    var ov = sum(otherList.filter(function(x){ return x.shop === sh.id; }));
     var ev = sum(list.filter(function(e){ return e.shop === sh.id; }));
-    return '<tr><td>'+esc(sh.name)+'</td><td class="num">'+money(sv)+'</td><td class="num">'+money(ev)+
-      '</td><td class="num"><strong>'+signedMoney(sv - ev)+'</strong></td></tr>';
+    return '<tr><td>'+esc(sh.name)+'</td><td class="num">'+money(sv)+'</td><td class="num">'+money(ov)+
+      '</td><td class="num">'+money(sv + ov)+'</td><td class="num">'+money(ev)+
+      '</td><td class="num"><strong>'+signedMoney(sv + ov - ev)+'</strong></td></tr>';
+  }).join("");
+  var otherTypeRows = INCOME_TYPES.map(function(x){
+    return '<tr><td>'+esc(x[lang] || x.es)+'</td><td class="num">'+money(sum(otherList.filter(function(v){ return v.type === x.id; })))+'</td></tr>';
   }).join("");
 
   $("print-report").innerHTML =
@@ -1536,12 +1653,17 @@ function buildPrintReport(ym, list, grand, salesList){
         entryRows + '</table>'
       : '<p>'+esc(t("noEntriesReport"))+'</p>') +
     '<h2>'+esc(t("reportSales"))+'</h2>' +
-    '<table><tr><th>'+esc(t("shop"))+'</th><th class="num">'+esc(t("salesWord"))+'</th><th class="num">'+esc(t("expensesWord"))+
+    '<table><tr><th>'+esc(t("shop"))+'</th><th class="num">'+esc(t("salesWord"))+'</th><th class="num">'+esc(t("otherIncomeWord"))+
+      '</th><th class="num">'+esc(t("totalIncomeWord"))+'</th><th class="num">'+esc(t("expensesWord"))+
       '</th><th class="num">'+esc(t("netWord"))+'</th></tr>' + salesShopRows +
       '<tr><td><strong>'+esc(t("allShops"))+'</strong></td><td class="num"><strong>'+money(salesGrand)+'</strong></td>'+
-      '<td class="num"><strong>'+money(grand)+'</strong></td><td class="num"><strong>'+signedMoney(salesGrand - grand)+'</strong></td></tr></table>' +
-    '<p class="grand">'+esc(t("monthSales"))+': '+money(salesGrand)+' · '+esc(t("monthExpenses"))+': '+money(grand)+
-      ' · '+esc(t("netProfit"))+': '+signedMoney(salesGrand - grand)+'</p>';
+      '<td class="num"><strong>'+money(otherGrand)+'</strong></td><td class="num"><strong>'+money(incomeGrand)+'</strong></td>'+
+      '<td class="num"><strong>'+money(grand)+'</strong></td><td class="num"><strong>'+signedMoney(incomeGrand - grand)+'</strong></td></tr></table>' +
+    '<h2>'+esc(t("otherIncomeTitle"))+'</h2><table><tr><th>'+esc(t("incomeType"))+'</th><th class="num">'+esc(t("total"))+'</th></tr>' +
+      otherTypeRows + '<tr><td><strong>'+esc(t("total"))+'</strong></td><td class="num"><strong>'+money(otherGrand)+'</strong></td></tr></table>' +
+    '<p class="grand">'+esc(t("monthSales"))+': '+money(salesGrand)+' · '+esc(t("monthOtherIncome"))+': '+money(otherGrand)+
+      ' · '+esc(t("totalIncome"))+': '+money(incomeGrand)+' · '+esc(t("monthExpenses"))+': '+money(grand)+
+      ' · '+esc(t("netProfit"))+': '+signedMoney(incomeGrand - grand)+'</p>';
 }
 
 $("print-btn").addEventListener("click", function(){
