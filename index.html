@@ -351,7 +351,7 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
     </div>
     <div class="month-total">
       <span class="label" id="month-label">Total de este mes</span>
-      <span class="amount" id="grand-total">€0.00</span>
+      <span class="amount" id="grand-total">0,00&nbsp;€</span>
       <span class="count" id="grand-count"></span>
     </div>
   </div>
@@ -412,7 +412,7 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
           </div>
           <div class="field">
             <label for="f-amount" id="label-amount">Importe €</label>
-            <input type="number" id="f-amount" inputmode="decimal" min="0" step="0.01" placeholder="0.00" required>
+            <input type="text" id="f-amount" inputmode="decimal" autocomplete="off" placeholder="0,00" required>
           </div>
           <div class="field wide">
             <label for="f-employee"><span id="label-employee">Nombre del empleado</span> <small id="employee-hint">(para salario/anticipo)</small></label>
@@ -442,7 +442,7 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
         <div class="grid">
           <div class="field"><label for="s-shop" id="label-sales-shop">Tienda</label><select id="s-shop" required></select></div>
           <div class="field"><label for="s-date" id="label-sales-date">Fecha</label><input type="date" id="s-date" required></div>
-          <div class="field"><label for="s-amount" id="label-sales-amount">Venta €</label><input type="number" id="s-amount" inputmode="decimal" min="0" step="0.01" placeholder="0.00" required></div>
+          <div class="field"><label for="s-amount" id="label-sales-amount">Venta €</label><input type="text" id="s-amount" inputmode="decimal" autocomplete="off" placeholder="0,00" required></div>
           <div class="field"><label for="s-note"><span id="label-sales-note">Nota</span> <small id="sales-note-hint">(opcional)</small></label><input type="text" id="s-note" autocomplete="off"></div>
         </div>
         <div class="form-error" id="sales-error" role="alert"></div>
@@ -465,7 +465,7 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
           <div class="field"><label for="o-shop" id="label-other-shop">Tienda</label><select id="o-shop" required></select></div>
           <div class="field"><label for="o-type" id="label-other-type">Tipo</label><select id="o-type" required></select></div>
           <div class="field"><label for="o-date" id="label-other-date">Fecha</label><input type="date" id="o-date" required></div>
-          <div class="field"><label for="o-amount" id="label-other-amount">Ingreso €</label><input type="number" id="o-amount" inputmode="decimal" min="0" step="0.01" placeholder="0.00" required></div>
+          <div class="field"><label for="o-amount" id="label-other-amount">Ingreso €</label><input type="text" id="o-amount" inputmode="decimal" autocomplete="off" placeholder="0,00" required></div>
           <div class="field wide"><label for="o-note"><span id="label-other-note">Origen / nota</span> <small id="other-note-hint">(opcional)</small></label><input type="text" id="o-note" autocomplete="off"></div>
         </div>
         <div class="form-error" id="other-income-error" role="alert"></div>
@@ -854,6 +854,54 @@ function esc(s){
 }
 var eur = new Intl.NumberFormat("es-ES",{ style:"currency", currency:"EUR" });
 function money(n){ return eur.format(Number(n) || 0); }
+
+/* Accept European and dot decimals: 2,45 / 2.45 / 1.234,56 / 1,234.56.
+   With both separators, the last one is the decimal separator and the
+   other must form valid thousands groups. A lone separator is decimal. */
+function parseAmount(value){
+  var raw = String(value == null ? "" : value).trim().replace(/€/g, "").replace(/[\s  ]/g, "");
+  if(!raw || !/^[0-9.,]+$/.test(raw) || !/[0-9]/.test(raw)) return NaN;
+  var hasDot = raw.indexOf(".") !== -1, hasComma = raw.indexOf(",") !== -1;
+  function validThousands(intPart, sep){
+    if(intPart.indexOf(sep) === -1) return /^[0-9]+$/.test(intPart);
+    var groups = intPart.split(sep);
+    if(!/^[0-9]{1,3}$/.test(groups[0])) return false;
+    for(var i=1;i<groups.length;i++) if(!/^[0-9]{3}$/.test(groups[i])) return false;
+    return true;
+  }
+  var normalized;
+  if(hasDot && hasComma){
+    var decSep = raw.lastIndexOf(",") > raw.lastIndexOf(".") ? "," : ".";
+    var thouSep = decSep === "," ? "." : ",";
+    var cut = raw.lastIndexOf(decSep);
+    var intPart = raw.slice(0, cut), fracPart = raw.slice(cut + 1);
+    if(!/^[0-9]+$/.test(fracPart) || !validThousands(intPart, thouSep)) return NaN;
+    normalized = intPart.split(thouSep).join("") + "." + fracPart;
+  }else if(hasDot || hasComma){
+    var sep = hasComma ? "," : ".";
+    var parts = raw.split(sep);
+    if(parts.length === 2){
+      if(parts[0] === "" && parts[1] === "") return NaN;
+      normalized = (parts[0] || "0") + "." + (parts[1] || "0");
+    }else{
+      /* Repeated separator: thousands groups, optionally ending in cents,
+         e.g. 1.234.567 or 1.234.56 / 1,234,56. */
+      var last = parts[parts.length - 1];
+      if(/^[0-9]{1,2}$/.test(last) && validThousands(parts.slice(0,-1).join(sep), sep)){
+        normalized = parts.slice(0,-1).join("") + "." + last;
+      }else if(validThousands(raw, sep)){
+        normalized = parts.join("");
+      }else return NaN;
+    }
+  }else{
+    normalized = raw;
+  }
+  var n = Number(normalized);
+  return isFinite(n) ? n : NaN;
+}
+function amountInputValue(n){
+  return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace(".", ",");
+}
 function todayISO(){
   var d = new Date();
   return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
@@ -1262,7 +1310,7 @@ function startSaleEdit(id){
   if(!x) return;
   editingSaleId = id;
   $("s-shop").value = x.shop; $("s-date").value = x.date;
-  $("s-amount").value = x.amount; $("s-note").value = x.note || "";
+  $("s-amount").value = amountInputValue(x.amount); $("s-note").value = x.note || "";
   $("sales-editing-note").className = "editing-note on";
   $("sales-cancel-edit").style.display = "";
   $("sales-save-btn").textContent = t("saveChanges");
@@ -1284,7 +1332,7 @@ function askDeleteSale(id){
 $("sales-form").addEventListener("submit", function(ev){
   ev.preventDefault();
   var shop = $("s-shop").value, date = $("s-date").value;
-  var amount = parseFloat(String($("s-amount").value).replace(",", "."));
+  var amount = parseAmount($("s-amount").value);
   var note = $("s-note").value.trim();
   if(!date) return showBoxError("sales-error", t("errDate"));
   if(!isFinite(amount) || amount <= 0) return showBoxError("sales-error", t("errAmount"));
@@ -1307,7 +1355,7 @@ $("sales-cancel-edit").addEventListener("click", resetSaleForm);
 $("other-income-form").addEventListener("submit", function(ev){
   ev.preventDefault();
   var shop = $("o-shop").value, type = $("o-type").value, date = $("o-date").value;
-  var amount = parseFloat(String($("o-amount").value).replace(",", "."));
+  var amount = parseAmount($("o-amount").value);
   var note = $("o-note").value.trim();
   if(!date) return showBoxError("other-income-error", t("errDate"));
   if(!isFinite(amount) || amount <= 0) return showBoxError("other-income-error", t("errAmount"));
@@ -1395,7 +1443,7 @@ $("entry-form").addEventListener("submit", function(ev){
   var shop = $("f-shop").value;
   var category = $("f-category").value;
   var date = $("f-date").value;
-  var amount = parseFloat(String($("f-amount").value).replace(",", "."));
+  var amount = parseAmount($("f-amount").value);
   var employee = $("f-employee").value.trim();
   var note = $("f-note").value.trim();
 
@@ -1451,7 +1499,7 @@ function startEdit(id){
   $("f-shop").value = e.shop;
   $("f-category").value = e.category;
   $("f-date").value = e.date;
-  $("f-amount").value = e.amount;
+  $("f-amount").value = amountInputValue(e.amount);
   if(e.employee && !staff.some(function(m){ return m.name === e.employee; })){
     var opt = document.createElement("option");
     opt.value = e.employee; opt.textContent = e.employee;
