@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>SFTGO Shop Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Archivo:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f1; --surface:#ffffff; --surface2:#f4f7f6; --ink:#12211e; --muted:#5c6f6a;
+  --line:#d8e2de; --brand:#0b6b5c; --brand-ink:#ffffff; --brand-soft:#e0f0ec;
+  --danger:#b3261e; --danger-soft:#fdecea; --warn:#8a5a00; --warn-soft:#fff3d6;
+  --shadow:0 1px 3px rgba(18,33,30,.08),0 6px 20px rgba(18,33,30,.05);
+  --radius:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0d1513; --surface:#16211e; --surface2:#1b2925; --ink:#e8f1ee; --muted:#9db3ac;
+    --line:#2a3b36; --brand:#2fbfa5; --brand-ink:#06231d; --brand-soft:#173a33;
+    --danger:#ff8a80; --danger-soft:#3a1d1a; --warn:#ffcf7a; --warn-soft:#38300f;
+    --shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:16px;line-height:1.45;
+  padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 24px);
+  -webkit-tap-highlight-color:transparent;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1080px;margin:0 auto;padding:0 14px}
+
+/* ---------- header ---------- */
+header.top{
+  background:var(--brand);color:var(--brand-ink);
+  padding:18px 0 16px;
+}
+@media (prefers-color-scheme:dark){header.top{background:#0e3d34;color:#e8f1ee}}
+.top-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.brand h1{margin:0;font-family:Archivo,"Hind Siliguri",sans-serif;font-size:1.45rem;font-weight:800;letter-spacing:.01em}
+.brand p{margin:2px 0 0;opacity:.88;font-size:.92rem}
+.month-nav{display:flex;align-items:center;gap:8px}
+.month-nav button{
+  width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.45);
+  background:rgba(255,255,255,.14);color:inherit;font-size:1.25rem;line-height:1;
+}
+.month-nav input[type=month]{
+  height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.45);
+  background:rgba(255,255,255,.14);color:inherit;padding:0 10px;font-weight:600;color-scheme:dark;
+}
+.month-total{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline}
+.month-total .label{opacity:.88;font-size:.95rem}
+.month-total .amount{font-family:Archivo,sans-serif;font-size:2.1rem;font-weight:800;line-height:1.1}
+.month-total .count{opacity:.88}
+
+/* ---------- jump chips ---------- */
+nav.jump{
+  position:sticky;top:0;z-index:20;background:var(--bg);
+  padding:10px 0 6px;
+}
+nav.jump .wrap{display:flex;gap:8px;flex-wrap:wrap}
+nav.jump a{
+  text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);
+  border-radius:999px;padding:9px 14px;font-weight:600;font-size:.92rem;min-height:40px;
+  display:inline-flex;align-items:center;
+}
+nav.jump a:active{background:var(--brand-soft)}
+
+section{margin-top:18px;scroll-margin-top:64px}
+section > h2{font-size:1.2rem;margin:0 0 4px;font-weight:700}
+section > .sub{color:var(--muted);margin:0 0 12px;font-size:.94rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+
+/* ---------- shop cards ---------- */
+.shops{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.shops{grid-template-columns:1fr 1fr}}
+@media(min-width:1024px){.shops{grid-template-columns:repeat(4,1fr)}}
+.shop-card{
+  text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:16px;width:100%;min-height:44px;
+}
+.shop-card.active{outline:2px solid var(--brand);outline-offset:-2px}
+.shop-head{display:flex;align-items:center;gap:9px;font-weight:700;font-size:1.02rem}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.shop-total{font-family:Archivo,sans-serif;font-size:1.55rem;font-weight:800;margin:8px 0 2px}
+.shop-meta{color:var(--muted);font-size:.9rem}
+.shop-break{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:5px}
+.shop-break div{display:flex;justify-content:space-between;gap:10px;font-size:.92rem}
+.shop-break .v{font-weight:600;font-variant-numeric:tabular-nums}
+.shop-break .zero{color:var(--muted)}
+
+/* ---------- category bars ---------- */
+.cat-row{display:grid;grid-template-columns:118px 1fr auto;gap:10px;align-items:center;padding:8px 0}
+.cat-row + .cat-row{border-top:1px solid var(--line)}
+.cat-name{font-weight:600;font-size:.95rem}
+.cat-name small{display:block;color:var(--muted);font-weight:500}
+.bar{height:10px;background:var(--surface2);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:var(--brand);min-width:0;transition:width .35s ease}
+.cat-amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.cat-amt small{display:block;color:var(--muted);font-weight:500}
+
+/* ---------- form ---------- */
+form .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){form .grid{grid-template-columns:1fr 1fr} .field.wide{grid-column:1/-1}}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.wide{grid-column:1/-1}
+.field label{font-weight:600;font-size:.94rem}
+.field label small{color:var(--muted);font-weight:500}
+.field input,.field select,.field textarea{
+  min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);
+  padding:10px 12px;width:100%;font-size:1rem;
+}
+.field textarea{min-height:48px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+.hint{color:var(--muted);font-size:.88rem}
+.form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{
+  min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);
+  padding:10px 18px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  text-decoration:none;
+}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);flex:1;min-width:180px}
+.btn.danger{background:var(--danger-soft);border-color:transparent;color:var(--danger)}
+.btn:active{transform:translateY(1px)}
+.editing-note{display:none;background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 14px;font-weight:600;margin-bottom:12px}
+.editing-note.on{display:block}
+.form-error{display:none;background:var(--danger-soft);color:var(--danger);border-radius:12px;padding:10px 14px;font-weight:600;margin-top:12px}
+.form-error.on{display:block}
+
+/* ---------- filters + entries ---------- */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{
+  min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);
+  padding:8px 14px;font-weight:600;font-size:.93rem;display:inline-flex;align-items:center;gap:7px;
+}
+.chip.active{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.filter-row{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px}
+@media(min-width:640px){.filter-row{grid-template-columns:220px 1fr}}
+.filter-row select,.filter-row input{
+  min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--surface);
+  padding:10px 12px;width:100%;
+}
+.entry{
+  display:flex;gap:12px;align-items:flex-start;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:14px 16px;margin-bottom:10px;
+}
+.entry-main{flex:1;min-width:0}
+.entry-top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.badge{
+  font-size:.8rem;font-weight:700;border-radius:999px;padding:3px 10px;
+  background:var(--brand-soft);color:var(--brand);
+}
+@media (prefers-color-scheme:dark){.badge{color:#7fe3cd}}
+.entry-shop{font-weight:700;display:inline-flex;align-items:center;gap:7px}
+.entry-date{color:var(--muted);font-size:.9rem}
+.entry-note{color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.entry-emp{font-weight:600;margin-top:3px}
+.entry-side{text-align:right;flex:none}
+.entry-amt{font-family:Archivo,sans-serif;font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.entry-btns{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.icon-btn{
+  min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface2);font-weight:700;font-size:.86rem;padding:6px 10px;
+}
+.icon-btn.del{color:var(--danger);background:var(--danger-soft);border-color:transparent}
+.empty{
+  text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);
+  border-radius:var(--radius);padding:28px 16px;
+}
+.list-total{display:flex;justify-content:space-between;font-weight:700;padding:6px 4px 0;font-size:1.02rem}
+
+/* ---------- employees ---------- */
+.emp-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.emp-grid{grid-template-columns:1fr 1fr}}
+.emp-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.emp-name{font-weight:800;font-size:1.08rem}
+.emp-shop{color:var(--muted);font-size:.9rem;margin-bottom:10px}
+.emp-rows{display:grid;gap:6px}
+.emp-rows div{display:flex;justify-content:space-between;gap:10px}
+.emp-rows .v{font-weight:700;font-variant-numeric:tabular-nums}
+.emp-rows .remain{border-top:1px dashed var(--line);padding-top:8px;margin-top:2px}
+.emp-rows .remain .v{color:var(--brand)}
+@media (prefers-color-scheme:dark){.emp-rows .remain .v{color:#7fe3cd}}
+
+/* ---------- backup ---------- */
+.backup-actions{display:flex;gap:10px;flex-wrap:wrap}
+.backup-actions .btn{flex:1;min-width:150px}
+.note{color:var(--muted);font-size:.92rem;margin-top:12px}
+
+/* ---------- modal + toast ---------- */
+.modal-back{
+  display:none;position:fixed;inset:0;background:rgba(8,18,15,.55);z-index:50;
+  align-items:flex-end;justify-content:center;padding:14px;
+  padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 14px);
+}
+.modal-back.on{display:flex}
+@media(min-width:640px){.modal-back{align-items:center}}
+.modal{background:var(--surface);border-radius:20px;padding:20px;max-width:440px;width:100%;box-shadow:var(--shadow)}
+.modal h3{margin:0 0 8px;font-size:1.15rem}
+.modal p{margin:0 0 16px;color:var(--muted)}
+.modal .form-actions{margin-top:0}
+.modal .btn{flex:1}
+.toast{
+  position:fixed;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px);
+  background:var(--ink);color:var(--bg);border-radius:999px;padding:11px 20px;font-weight:700;
+  z-index:60;transition:opacity .25s ease,transform .25s ease;max-width:92vw;text-align:center;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- monthly report (screen preview + print) ---------- */
+#print-report{display:none}
+#print-report.on{
+  display:block;max-width:1080px;margin:18px auto 0;padding:20px 16px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow-wrap:anywhere;
+}
+#print-report h1{font-size:1.3rem;margin:0 0 2px}
+#print-report h2{font-size:1.05rem;margin:18px 0 6px}
+#print-report p{margin:2px 0;color:var(--muted)}
+#print-report table{width:100%;border-collapse:collapse;margin:6px 0;font-size:.88rem}
+#print-report th,#print-report td{border:1px solid var(--line);padding:6px 7px;text-align:left;vertical-align:top}
+#print-report td.num,#print-report th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#print-report .grand{font-size:1.1rem;font-weight:800;color:var(--ink);margin-top:12px}
+@media(max-width:640px){
+  #print-report{padding:16px 10px}
+  #print-report table{font-size:.74rem;table-layout:fixed}
+  #print-report th,#print-report td{padding:4px 3px;overflow-wrap:anywhere}
+  #print-report th:first-child,#print-report td:first-child{width:21%}
+  #print-report td.num,#print-report th.num{white-space:normal}
+}
+@media print{
+  body{background:#fff;color:#000;padding:0}
+  header.top,nav.jump,main,.toast,.modal-back{display:none!important}
+  #print-report,#print-report.on{display:block;font-size:13px;color:#000;margin:0;padding:0;border:none;box-shadow:none;max-width:none}
+  #print-report h1{font-size:20px;margin:0 0 2px}
+  #print-report h2{font-size:15px;margin:18px 0 6px}
+  #print-report p{margin:2px 0;color:#000}
+  #print-report table{width:100%;border-collapse:collapse;margin:6px 0}
+  #print-report th,#print-report td{border:1px solid #999;padding:5px 7px;text-align:left}
+  #print-report td.num,#print-report th.num{text-align:right}
+  #print-report .grand{font-size:16px;font-weight:700;margin-top:10px}
+}
+
+/* ---------- PIN gate ---------- */
+body:not(.unlocked) header.top,
+body:not(.unlocked) nav.jump,
+body:not(.unlocked) main,
+body:not(.unlocked) .modal-back,
+body:not(.unlocked) .toast,
+body:not(.unlocked) #print-report{display:none!important}
+#pin-gate{
+  position:fixed;inset:0;z-index:100;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  padding-bottom:calc(max(env(safe-area-inset-bottom,0px),0px) + 20px);
+}
+body.unlocked #pin-gate{display:none}
+.pin-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:20px;
+  box-shadow:var(--shadow);padding:28px 24px;width:100%;max-width:380px;text-align:center;
+}
+.pin-card .pin-icon{font-size:2.2rem;line-height:1;margin-bottom:10px}
+.pin-card h1{margin:0 0 4px;font-family:Archivo,"Hind Siliguri",sans-serif;font-size:1.35rem;font-weight:800}
+.pin-card p{margin:0 0 18px;color:var(--muted)}
+.pin-card input{
+  width:100%;min-height:56px;border:1px solid var(--line);border-radius:12px;
+  background:var(--surface2);padding:10px 12px;font-size:1.4rem;text-align:center;
+  letter-spacing:.35em;font-variant-numeric:tabular-nums;
+}
+.pin-card input:focus{outline:2px solid var(--brand);outline-offset:1px}
+.pin-card .btn{width:100%;margin-top:12px}
+.pin-error{display:none;background:var(--danger-soft);color:var(--danger);border-radius:12px;padding:10px 14px;font-weight:600;margin-top:12px}
+.pin-error.on{display:block}
+#lock-btn{
+  text-decoration:none;color:var(--danger);background:var(--danger-soft);border:1px solid transparent;
+  border-radius:999px;padding:9px 14px;font-weight:700;font-size:.92rem;min-height:40px;
+  display:inline-flex;align-items:center;margin-left:auto;
+}
+@media print{#pin-gate,#lock-btn{display:none!important}}
+</style>
+</head>
+<body>
+<!-- PIN gate: only a SHA-256 hash is stored in code, never the PIN itself -->
+<div id="pin-gate" role="dialog" aria-modal="true" aria-labelledby="pin-title">
+  <form class="pin-card" id="pin-form" novalidate>
+    <div class="pin-icon" aria-hidden="true">🔒</div>
+    <h1 id="pin-title">SFTGO SL</h1>
+    <p>PIN দিন · Enter PIN</p>
+    <input type="password" id="pin-input" inputmode="numeric" pattern="[0-9]*"
+           autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+           aria-label="PIN" placeholder="••••">
+    <button type="submit" class="btn primary" id="pin-submit">খুলুন · Unlock</button>
+    <div class="pin-error" id="pin-error" role="alert"></div>
+  </form>
+</div>
+<script>
+try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classList.add("unlocked"); }catch(e){}
+</script>
+
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <div class="brand">
+        <h1>SFTGO SL</h1>
+        <p>দোকানের খরচের হিসাব · Shop Expense Manager</p>
+      </div>
+      <div class="month-nav">
+        <button type="button" id="prev-month" aria-label="আগের মাস / Previous month">‹</button>
+        <input type="month" id="month-picker" aria-label="মাস বাছুন / Choose month">
+        <button type="button" id="next-month" aria-label="পরের মাস / Next month">›</button>
+      </div>
+    </div>
+    <div class="month-total">
+      <span class="label" id="month-label">এই মাসের মোট খরচ · Total this month</span>
+      <span class="amount" id="grand-total">€0.00</span>
+      <span class="count" id="grand-count"></span>
+    </div>
+  </div>
+</header>
+
+<nav class="jump" aria-label="Sections">
+  <div class="wrap">
+    <a href="#dashboard">ড্যাশবোর্ড · Dashboard</a>
+    <a href="#add">＋ খরচ যোগ · Add</a>
+    <a href="#entries">তালিকা · Entries</a>
+    <a href="#employees">কর্মচারী · Staff</a>
+    <a href="#backup">ব্যাকআপ · Backup</a>
+    <button type="button" id="lock-btn">🔒 লক · Lock</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- DASHBOARD -->
+  <section id="dashboard">
+    <h2>সব দোকান · All Shops</h2>
+    <p class="sub">দোকানে চাপ দিলে শুধু ওই দোকানের তালিকা দেখাবে। Tap a shop to filter its entries.</p>
+    <div class="shops" id="shop-cards"></div>
+
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin:0 0 6px">খাত অনুযায়ী মোট · Totals by Category</h3>
+      <div id="category-totals"></div>
+    </div>
+  </section>
+
+  <!-- ADD / EDIT -->
+  <section id="add">
+    <h2 id="form-title">খরচ যোগ করুন · Add Expense</h2>
+    <p class="sub">তারিখ, দোকান, খাত আর টাকার পরিমাণ দিন। বেতন/অগ্রিমে কর্মচারীর নাম লাগবে।</p>
+    <div class="card">
+      <div class="editing-note" id="editing-note">✎ আপনি একটি এন্ট্রি বদলাচ্ছেন · You are editing an entry</div>
+      <form id="entry-form" novalidate>
+        <div class="grid">
+          <div class="field">
+            <label for="f-shop">দোকান <small>Shop</small></label>
+            <select id="f-shop" required></select>
+          </div>
+          <div class="field">
+            <label for="f-category">খাত <small>Category</small></label>
+            <select id="f-category" required></select>
+          </div>
+          <div class="field">
+            <label for="f-date">তারিখ <small>Date</small></label>
+            <input type="date" id="f-date" required>
+          </div>
+          <div class="field">
+            <label for="f-amount">পরিমাণ € <small>Amount</small></label>
+            <input type="number" id="f-amount" inputmode="decimal" min="0" step="0.01" placeholder="0.00" required>
+          </div>
+          <div class="field wide">
+            <label for="f-employee">কর্মচারীর নাম <small>Employee name (বেতন/অগ্রিমের জন্য · for salary/advance)</small></label>
+            <input type="text" id="f-employee" list="employee-list" placeholder="যেমন: Arafat" autocomplete="off">
+            <datalist id="employee-list"></datalist>
+          </div>
+          <div class="field wide">
+            <label for="f-note">নোট <small>Note (ঐচ্ছিক · optional)</small></label>
+            <textarea id="f-note" rows="2" placeholder="যেমন: জুন মাসের ভাড়া / June rent"></textarea>
+          </div>
+        </div>
+        <div class="form-error" id="form-error" role="alert"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="save-btn">সংরক্ষণ করুন · Save</button>
+          <button type="button" class="btn" id="cancel-edit" style="display:none">বাতিল · Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ENTRIES -->
+  <section id="entries">
+    <h2>খরচের তালিকা · Entries</h2>
+    <p class="sub" id="entries-sub"></p>
+    <div class="chips" id="shop-filter"></div>
+    <div class="filter-row">
+      <select id="category-filter" aria-label="খাত বাছুন / Filter by category"></select>
+      <input type="search" id="search" placeholder="খুঁজুন: নাম বা নোট · Search name or note" aria-label="Search">
+    </div>
+    <div id="entry-list"></div>
+    <div class="list-total" id="list-total" style="display:none">
+      <span>দেখানো তালিকার মোট · Shown total</span><span id="list-total-amt"></span>
+    </div>
+  </section>
+
+  <!-- EMPLOYEES -->
+  <section id="employees">
+    <h2>কর্মচারী: বেতন ও অগ্রিম · Staff Salary &amp; Advance</h2>
+    <p class="sub">নির্বাচিত মাসের হিসাব। বাকি = বেতন − অগ্রিম। For the selected month. Remaining = salary − advance.</p>
+    <div id="employee-summary"></div>
+  </section>
+
+  <!-- BACKUP / PRINT -->
+  <section id="backup">
+    <h2>ব্যাকআপ ও রিপোর্ট · Backup &amp; Report</h2>
+    <p class="sub">ডেটা এই ফোন/ব্রাউজারেই থাকে। মাঝে মাঝে ব্যাকআপ নামিয়ে রাখুন। Data stays in this browser — download a backup regularly.</p>
+    <div class="card">
+      <div class="backup-actions">
+        <button type="button" class="btn" id="export-btn">⬇ ব্যাকআপ নামান · Export JSON</button>
+        <label class="btn" for="import-file" style="cursor:pointer">⬆ ব্যাকআপ ফেরান · Import JSON</label>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button type="button" class="btn primary" id="print-btn" style="flex:1;min-width:150px">মাসের রিপোর্ট দেখুন · Monthly Report</button>
+      </div>
+      <p class="note">Import করলে আগের সব ডেটা বদলে যাবে — আগে Export করে রাখুন। Importing replaces all current data, so export first. রিপোর্ট খুলে ব্রাউজারের মেনু থেকে ছাপুন (Print) — শুধু রিপোর্টটাই ছাপা হবে। Open the report, then print from your browser menu — only the report prints.</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- confirm modal -->
+<div class="modal-back" id="modal-back" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <h3 id="modal-title"></h3>
+    <p id="modal-body"></p>
+    <div class="form-actions">
+      <button type="button" class="btn" id="modal-cancel">না · No</button>
+      <button type="button" class="btn danger" id="modal-ok">হ্যাঁ · Yes</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<!-- printable report -->
+<div id="print-report"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- constants ---------- */
+var SHOPS = [
+  { id:"emovigo",    name:"Emovigo",                    color:"#0f766e" },
+  { id:"mixmarket",  name:"Mix Market Fotos y Copias",  color:"#b45309" },
+  { id:"movitek",    name:"Movitek",                    color:"#1d4ed8" },
+  { id:"columbia",   name:"Columbia",                   color:"#be185d" }
+];
+var CATEGORIES = [
+  { id:"rent",        bn:"ভাড়া",       en:"Rent",        color:"#0b6b5c" },
+  { id:"electricity", bn:"বিদ্যুৎ বিল", en:"Electricity", color:"#b45309" },
+  { id:"salary",      bn:"বেতন",        en:"Salary",      color:"#1d4ed8" },
+  { id:"advance",     bn:"অগ্রিম",      en:"Advance",     color:"#7c3aed" },
+  { id:"other",       bn:"অন্যান্য",    en:"Other",       color:"#5c6f6a" }
+];
+var STORAGE_KEY = "sftgo-shop-manager-v1";
+
+/* ---------- state ---------- */
+var entries = load();
+var editingId = null;
+var shopFilter = "all";
+var pendingConfirm = null;
+
+function load(){
+  try{
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return [];
+    var data = JSON.parse(raw);
+    var list = Array.isArray(data) ? data : data.entries;
+    return Array.isArray(list) ? list.filter(validEntry) : [];
+  }catch(e){ return []; }
+}
+function save(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({ app:"sftgo-shop-manager", version:1, entries:entries })); }
+  catch(e){ toast("সংরক্ষণ করা যায়নি · Could not save"); }
+}
+function validEntry(e){
+  return e && typeof e.id === "string" && typeof e.date === "string" &&
+    shopById(e.shop) && catById(e.category) && isFinite(Number(e.amount));
+}
+function shopById(id){ for(var i=0;i<SHOPS.length;i++) if(SHOPS[i].id===id) return SHOPS[i]; return null; }
+function catById(id){ for(var i=0;i<CATEGORIES.length;i++) if(CATEGORIES[i].id===id) return CATEGORIES[i]; return null; }
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+var eur = new Intl.NumberFormat("es-ES",{ style:"currency", currency:"EUR" });
+function money(n){ return eur.format(Number(n) || 0); }
+function todayISO(){
+  var d = new Date();
+  return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+}
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+function currentMonth(){ return todayISO().slice(0,7); }
+function fmtDate(iso){
+  var p = iso.split("-");
+  if(p.length !== 3) return iso;
+  var d = new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
+  return d.toLocaleDateString("en-GB",{ day:"numeric", month:"short", year:"numeric" });
+}
+function monthName(ym){
+  var p = ym.split("-");
+  var d = new Date(Number(p[0]), Number(p[1])-1, 1);
+  return d.toLocaleDateString("en-GB",{ month:"long", year:"numeric" });
+}
+
+/* ---------- elements ---------- */
+function $(id){ return document.getElementById(id); }
+var monthPicker = $("month-picker");
+monthPicker.value = currentMonth();
+
+/* ---------- build static controls ---------- */
+$("f-shop").innerHTML = SHOPS.map(function(s){
+  return '<option value="'+s.id+'">'+esc(s.name)+'</option>';
+}).join("");
+$("f-category").innerHTML = CATEGORIES.map(function(c){
+  return '<option value="'+c.id+'">'+esc(c.bn)+' · '+esc(c.en)+'</option>';
+}).join("");
+$("category-filter").innerHTML =
+  '<option value="all">সব খাত · All categories</option>' +
+  CATEGORIES.map(function(c){
+    return '<option value="'+c.id+'">'+esc(c.bn)+' · '+esc(c.en)+'</option>';
+  }).join("");
+$("f-date").value = todayISO();
+
+function renderShopFilter(){
+  var html = '<button type="button" class="chip'+(shopFilter==="all"?" active":"")+'" data-shop="all">সব দোকান · All</button>';
+  html += SHOPS.map(function(s){
+    return '<button type="button" class="chip'+(shopFilter===s.id?" active":"")+'" data-shop="'+s.id+'">' +
+      '<span class="dot" style="background:'+s.color+'"></span>'+esc(s.name)+'</button>';
+  }).join("");
+  $("shop-filter").innerHTML = html;
+  var chips = $("shop-filter").querySelectorAll(".chip");
+  for(var i=0;i<chips.length;i++){
+    chips[i].addEventListener("click", function(){
+      shopFilter = this.getAttribute("data-shop");
+      render();
+    });
+  }
+}
+
+/* ---------- calculations ---------- */
+function monthEntries(){
+  var ym = monthPicker.value || currentMonth();
+  return entries.filter(function(e){ return e.date.slice(0,7) === ym; });
+}
+function sum(list){ return list.reduce(function(t,e){ return t + Number(e.amount); }, 0); }
+
+function render(){
+  var ym = monthPicker.value || currentMonth();
+  var list = monthEntries();
+  var grand = sum(list);
+
+  $("month-label").textContent = monthName(ym) + " — মোট খরচ · Total";
+  $("grand-total").textContent = money(grand);
+  $("grand-count").textContent = list.length
+    ? list.length + "টি এন্ট্রি · " + list.length + (list.length===1 ? " entry" : " entries")
+    : "এই মাসে কোনো এন্ট্রি নেই · No entries this month";
+  $("entries-sub").textContent = monthName(ym) + " — নতুন থেকে পুরনো। Newest first.";
+
+  /* shop cards */
+  $("shop-cards").innerHTML = SHOPS.map(function(s){
+    var mine = list.filter(function(e){ return e.shop === s.id; });
+    var total = sum(mine);
+    var rows = CATEGORIES.map(function(c){
+      var v = sum(mine.filter(function(e){ return e.category === c.id; }));
+      return '<div'+(v ? '' : ' class="zero"')+'><span>'+esc(c.bn)+' · '+esc(c.en)+'</span>' +
+        '<span class="v">'+money(v)+'</span></div>';
+    }).join("");
+    var share = grand > 0 ? Math.round(total / grand * 100) : 0;
+    return '<button type="button" class="shop-card'+(shopFilter===s.id?" active":"")+'" data-shop="'+s.id+'">' +
+      '<span class="shop-head"><span class="dot" style="background:'+s.color+'"></span>'+esc(s.name)+'</span>' +
+      '<span class="shop-total" style="display:block">'+money(total)+'</span>' +
+      '<span class="shop-meta">'+mine.length+'টি এন্ট্রি · '+share+'% of total</span>' +
+      '<span class="shop-break" style="display:grid">'+rows+'</span>' +
+    '</button>';
+  }).join("");
+  var cards = $("shop-cards").querySelectorAll(".shop-card");
+  for(var i=0;i<cards.length;i++){
+    cards[i].addEventListener("click", function(){
+      var id = this.getAttribute("data-shop");
+      shopFilter = (shopFilter === id) ? "all" : id;
+      render();
+      document.getElementById("entries").scrollIntoView({ behavior:"smooth" });
+    });
+  }
+
+  /* category totals */
+  var maxCat = 0;
+  var catTotals = CATEGORIES.map(function(c){
+    var mine = list.filter(function(e){ return e.category === c.id; });
+    var v = sum(mine);
+    if(v > maxCat) maxCat = v;
+    return { cat:c, total:v, count:mine.length };
+  });
+  $("category-totals").innerHTML = catTotals.map(function(r){
+    var pct = maxCat > 0 ? (r.total / maxCat * 100) : 0;
+    return '<div class="cat-row">' +
+      '<div class="cat-name">'+esc(r.cat.bn)+'<small>'+esc(r.cat.en)+'</small></div>' +
+      '<div class="bar"><i style="width:'+pct+'%;background:'+r.cat.color+'"></i></div>' +
+      '<div class="cat-amt">'+money(r.total)+'<small>'+r.count+'টি</small></div>' +
+    '</div>';
+  }).join("");
+
+  renderShopFilter();
+  renderEntries(list);
+  renderEmployees(list);
+  renderEmployeeDatalist();
+  buildPrintReport(ym, list, grand);
+}
+
+function renderEntries(monthList){
+  var catF = $("category-filter").value;
+  var q = $("search").value.trim().toLowerCase();
+  var shown = monthList.filter(function(e){
+    if(shopFilter !== "all" && e.shop !== shopFilter) return false;
+    if(catF !== "all" && e.category !== catF) return false;
+    if(q){
+      var hay = ((e.employee||"") + " " + (e.note||"") + " " + shopById(e.shop).name).toLowerCase();
+      if(hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  }).sort(function(a,b){
+    if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return (b.createdAt||0) - (a.createdAt||0);
+  });
+
+  if(!shown.length){
+    $("entry-list").innerHTML =
+      '<div class="empty">কোনো এন্ট্রি নেই।<br>No entries here yet — উপরে “খরচ যোগ করুন” থেকে প্রথম এন্ট্রি দিন।</div>';
+    $("list-total").style.display = "none";
+    return;
+  }
+
+  $("entry-list").innerHTML = shown.map(function(e){
+    var s = shopById(e.shop), c = catById(e.category);
+    return '<article class="entry">' +
+      '<div class="entry-main">' +
+        '<div class="entry-top">' +
+          '<span class="entry-shop"><span class="dot" style="background:'+s.color+'"></span>'+esc(s.name)+'</span>' +
+          '<span class="badge">'+esc(c.bn)+' · '+esc(c.en)+'</span>' +
+          '<span class="entry-date">'+esc(fmtDate(e.date))+'</span>' +
+        '</div>' +
+        (e.employee ? '<div class="entry-emp">👤 '+esc(e.employee)+'</div>' : '') +
+        (e.note ? '<div class="entry-note">'+esc(e.note)+'</div>' : '') +
+      '</div>' +
+      '<div class="entry-side">' +
+        '<div class="entry-amt">'+money(e.amount)+'</div>' +
+        '<div class="entry-btns">' +
+          '<button type="button" class="icon-btn" data-edit="'+esc(e.id)+'">বদলান · Edit</button>' +
+          '<button type="button" class="icon-btn del" data-del="'+esc(e.id)+'">মুছুন · Delete</button>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }).join("");
+
+  $("list-total").style.display = "flex";
+  $("list-total-amt").textContent = money(sum(shown));
+
+  var editBtns = $("entry-list").querySelectorAll("[data-edit]");
+  for(var i=0;i<editBtns.length;i++){
+    editBtns[i].addEventListener("click", function(){ startEdit(this.getAttribute("data-edit")); });
+  }
+  var delBtns = $("entry-list").querySelectorAll("[data-del]");
+  for(var j=0;j<delBtns.length;j++){
+    delBtns[j].addEventListener("click", function(){ askDelete(this.getAttribute("data-del")); });
+  }
+}
+
+function employeeRows(list){
+  var map = {};
+  list.forEach(function(e){
+    if(e.category !== "salary" && e.category !== "advance") return;
+    var name = (e.employee || "").trim();
+    if(!name) return;
+    var key = name.toLowerCase() + "|" + e.shop;
+    if(!map[key]) map[key] = { name:name, shop:e.shop, salary:0, advance:0 };
+    map[key][e.category] += Number(e.amount);
+  });
+  return Object.keys(map).map(function(k){ return map[k]; })
+    .sort(function(a,b){ return a.name.localeCompare(b.name); });
+}
+
+function renderEmployees(list){
+  var rows = employeeRows(list);
+  if(!rows.length){
+    $("employee-summary").innerHTML =
+      '<div class="empty">এই মাসে বেতন/অগ্রিমের এন্ট্রি নেই।<br>No salary or advance entries this month.</div>';
+    return;
+  }
+  $("employee-summary").innerHTML = '<div class="emp-grid">' + rows.map(function(r){
+    var remain = r.salary - r.advance;
+    return '<div class="emp-card">' +
+      '<div class="emp-name">'+esc(r.name)+'</div>' +
+      '<div class="emp-shop">'+esc(shopById(r.shop).name)+'</div>' +
+      '<div class="emp-rows">' +
+        '<div><span>বেতন · Salary</span><span class="v">'+money(r.salary)+'</span></div>' +
+        '<div><span>অগ্রিম · Advance</span><span class="v">'+money(r.advance)+'</span></div>' +
+        '<div class="remain"><span>বাকি · Remaining</span><span class="v">'+money(remain)+'</span></div>' +
+      '</div></div>';
+  }).join("") + '</div>';
+}
+
+function renderEmployeeDatalist(){
+  var names = {};
+  entries.forEach(function(e){
+    var n = (e.employee || "").trim();
+    if(n) names[n] = true;
+  });
+  $("employee-list").innerHTML = Object.keys(names).sort().map(function(n){
+    return '<option value="'+esc(n)+'"></option>';
+  }).join("");
+}
+
+/* ---------- add / edit / delete ---------- */
+function showError(msg){
+  var box = $("form-error");
+  box.textContent = msg || "";
+  box.className = "form-error" + (msg ? " on" : "");
+}
+
+$("entry-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var shop = $("f-shop").value;
+  var category = $("f-category").value;
+  var date = $("f-date").value;
+  var amount = parseFloat(String($("f-amount").value).replace(",", "."));
+  var employee = $("f-employee").value.trim();
+  var note = $("f-note").value.trim();
+
+  if(!date) return showError("তারিখ দিন · Please choose a date.");
+  if(!isFinite(amount) || amount <= 0) return showError("সঠিক পরিমাণ দিন (0-এর বেশি) · Enter an amount above 0.");
+  if((category === "salary" || category === "advance") && !employee)
+    return showError("বেতন/অগ্রিমের জন্য কর্মচারীর নাম দিন · Employee name is required for salary/advance.");
+  showError("");
+
+  if(editingId){
+    for(var i=0;i<entries.length;i++){
+      if(entries[i].id === editingId){
+        entries[i].shop = shop; entries[i].category = category; entries[i].date = date;
+        entries[i].amount = Math.round(amount * 100) / 100;
+        entries[i].employee = employee; entries[i].note = note;
+      }
+    }
+    toast("এন্ট্রি বদলানো হয়েছে · Entry updated");
+  }else{
+    entries.push({
+      id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2,8),
+      shop: shop, category: category, date: date,
+      amount: Math.round(amount * 100) / 100,
+      employee: employee, note: note, createdAt: Date.now()
+    });
+    toast("খরচ যোগ হয়েছে · Expense added");
+  }
+  save();
+  /* jump the view to the entry's month so the user sees it */
+  monthPicker.value = date.slice(0,7);
+  resetForm(true);
+  render();
+});
+
+function resetForm(keepShopCat){
+  var shop = $("f-shop").value, cat = $("f-category").value;
+  editingId = null;
+  $("entry-form").reset();
+  if(keepShopCat){ $("f-shop").value = shop; $("f-category").value = cat; }
+  $("f-date").value = todayISO();
+  $("editing-note").className = "editing-note";
+  $("cancel-edit").style.display = "none";
+  $("save-btn").textContent = "সংরক্ষণ করুন · Save";
+  $("form-title").textContent = "খরচ যোগ করুন · Add Expense";
+  showError("");
+}
+
+function startEdit(id){
+  var e = null;
+  for(var i=0;i<entries.length;i++) if(entries[i].id === id) e = entries[i];
+  if(!e) return;
+  editingId = id;
+  $("f-shop").value = e.shop;
+  $("f-category").value = e.category;
+  $("f-date").value = e.date;
+  $("f-amount").value = e.amount;
+  $("f-employee").value = e.employee || "";
+  $("f-note").value = e.note || "";
+  $("editing-note").className = "editing-note on";
+  $("cancel-edit").style.display = "";
+  $("save-btn").textContent = "বদল সংরক্ষণ · Save Changes";
+  $("form-title").textContent = "এন্ট্রি বদলান · Edit Entry";
+  showError("");
+  document.getElementById("add").scrollIntoView({ behavior:"smooth" });
+}
+$("cancel-edit").addEventListener("click", function(){ resetForm(false); });
+
+function askDelete(id){
+  var e = null;
+  for(var i=0;i<entries.length;i++) if(entries[i].id === id) e = entries[i];
+  if(!e) return;
+  askConfirm(
+    "এন্ট্রি মুছবেন? · Delete this entry?",
+    shopById(e.shop).name + " — " + catById(e.category).en + " — " + money(e.amount) +
+      " (" + fmtDate(e.date) + ")" + (e.employee ? " — " + e.employee : ""),
+    function(){
+      entries = entries.filter(function(x){ return x.id !== id; });
+      if(editingId === id) resetForm(false);
+      save(); render();
+      toast("মুছে ফেলা হয়েছে · Deleted");
+    }
+  );
+}
+
+/* ---------- confirm modal + toast ---------- */
+function askConfirm(title, body, onYes){
+  $("modal-title").textContent = title;
+  $("modal-body").textContent = body;
+  pendingConfirm = onYes;
+  $("modal-back").className = "modal-back on";
+}
+$("modal-cancel").addEventListener("click", function(){
+  pendingConfirm = null;
+  $("modal-back").className = "modal-back";
+});
+$("modal-ok").addEventListener("click", function(){
+  $("modal-back").className = "modal-back";
+  var fn = pendingConfirm; pendingConfirm = null;
+  if(fn) fn();
+});
+$("modal-back").addEventListener("click", function(ev){
+  if(ev.target === this){ pendingConfirm = null; this.className = "modal-back"; }
+});
+
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast");
+  t.textContent = msg;
+  t.className = "toast on";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.className = "toast"; }, 2600);
+}
+
+/* ---------- month navigation + filters ---------- */
+function shiftMonth(delta){
+  var ym = monthPicker.value || currentMonth();
+  var p = ym.split("-");
+  var d = new Date(Number(p[0]), Number(p[1])-1+delta, 1);
+  monthPicker.value = d.getFullYear() + "-" + pad(d.getMonth()+1);
+  render();
+}
+$("prev-month").addEventListener("click", function(){ shiftMonth(-1); });
+$("next-month").addEventListener("click", function(){ shiftMonth(1); });
+monthPicker.addEventListener("change", render);
+$("category-filter").addEventListener("change", render);
+$("search").addEventListener("input", render);
+
+/* ---------- export / import ---------- */
+$("export-btn").addEventListener("click", function(){
+  var payload = {
+    app: "sftgo-shop-manager", version: 1,
+    exportedAt: new Date().toISOString(), entries: entries
+  };
+  var blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "sftgo-backup-" + todayISO() + ".json";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast("ব্যাকআপ নামানো হয়েছে · Backup downloaded (" + entries.length + ")");
+});
+
+$("import-file").addEventListener("change", function(){
+  var file = this.files && this.files[0];
+  this.value = "";
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var parsed;
+    try{ parsed = JSON.parse(String(reader.result)); }
+    catch(e){ toast("ফাইলটি ঠিক নয় · That file is not valid JSON"); return; }
+    var list = Array.isArray(parsed) ? parsed : parsed.entries;
+    if(!Array.isArray(list)){ toast("ব্যাকআপ ফাইল নয় · Not a backup file"); return; }
+    var clean = list.filter(validEntry).map(function(e){
+      return {
+        id: String(e.id), shop: e.shop, category: e.category, date: e.date,
+        amount: Math.round(Number(e.amount) * 100) / 100,
+        employee: String(e.employee || ""), note: String(e.note || ""),
+        createdAt: Number(e.createdAt) || 0
+      };
+    });
+    askConfirm(
+      "ব্যাকআপ ফেরাবেন? · Import this backup?",
+      clean.length + "টি এন্ট্রি আসবে, এখনকার " + entries.length +
+        "টি এন্ট্রি মুছে যাবে। This replaces all " + entries.length +
+        " current entries with " + clean.length + " from the file.",
+      function(){
+        entries = clean;
+        resetForm(false);
+        save(); render();
+        toast("ব্যাকআপ ফেরানো হয়েছে · Backup imported");
+      }
+    );
+  };
+  reader.readAsText(file);
+});
+
+/* ---------- print report ---------- */
+function buildPrintReport(ym, list, grand){
+  var sorted = list.slice().sort(function(a,b){
+    return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
+  });
+
+  var shopRows = SHOPS.map(function(s){
+    var mine = list.filter(function(e){ return e.shop === s.id; });
+    var cells = CATEGORIES.map(function(c){
+      return '<td class="num">'+money(sum(mine.filter(function(e){ return e.category===c.id; })))+'</td>';
+    }).join("");
+    return '<tr><td>'+esc(s.name)+'</td>'+cells+'<td class="num"><strong>'+money(sum(mine))+'</strong></td></tr>';
+  }).join("");
+  var catCells = CATEGORIES.map(function(c){
+    return '<td class="num"><strong>'+money(sum(list.filter(function(e){ return e.category===c.id; })))+'</strong></td>';
+  }).join("");
+
+  var empRows = employeeRows(list).map(function(r){
+    return '<tr><td>'+esc(r.name)+'</td><td>'+esc(shopById(r.shop).name)+'</td>' +
+      '<td class="num">'+money(r.salary)+'</td><td class="num">'+money(r.advance)+'</td>' +
+      '<td class="num">'+money(r.salary - r.advance)+'</td></tr>';
+  }).join("");
+
+  var entryRows = sorted.map(function(e){
+    return '<tr><td>'+esc(fmtDate(e.date))+'</td><td>'+esc(shopById(e.shop).name)+'</td>' +
+      '<td>'+esc(catById(e.category).en)+'</td><td>'+esc(e.employee||"")+'</td>' +
+      '<td>'+esc(e.note||"")+'</td><td class="num">'+money(e.amount)+'</td></tr>';
+  }).join("");
+
+  $("print-report").innerHTML =
+    '<h1>SFTGO SL — Monthly Expense Report</h1>' +
+    '<p>'+esc(monthName(ym))+' · Printed '+esc(fmtDate(todayISO()))+'</p>' +
+    '<h2>Totals by shop and category</h2>' +
+    '<table><tr><th>Shop</th>' +
+      CATEGORIES.map(function(c){ return '<th class="num">'+esc(c.en)+'</th>'; }).join("") +
+      '<th class="num">Total</th></tr>' +
+      shopRows +
+      '<tr><td><strong>All shops</strong></td>'+catCells+'<td class="num"><strong>'+money(grand)+'</strong></td></tr>' +
+    '</table>' +
+    (empRows
+      ? '<h2>Staff salary &amp; advance</h2><table><tr><th>Employee</th><th>Shop</th>' +
+        '<th class="num">Salary</th><th class="num">Advance</th><th class="num">Remaining</th></tr>' +
+        empRows + '</table>'
+      : '') +
+    '<h2>All entries ('+sorted.length+')</h2>' +
+    (sorted.length
+      ? '<table><tr><th>Date</th><th>Shop</th><th>Category</th><th>Employee</th><th>Note</th><th class="num">Amount</th></tr>' +
+        entryRows + '</table>'
+      : '<p>No entries this month.</p>') +
+    '<p class="grand">Grand total: '+money(grand)+'</p>';
+}
+
+$("print-btn").addEventListener("click", function(){
+  render();
+  var report = $("print-report");
+  var open = report.className !== "on";
+  report.className = open ? "on" : "";
+  this.textContent = open
+    ? "রিপোর্ট বন্ধ করুন · Hide Report"
+    : "মাসের রিপোর্ট দেখুন · Monthly Report";
+  if(open) report.scrollIntoView({ behavior:"smooth" });
+});
+
+/* ---------- go ---------- */
+render();
+})();
+</script>
+
+<script>
+(function(){
+"use strict";
+var PIN_HASH = "0ab1922f8f4a8108c9d8d727efa86af123a4a6fc138ed26a0ef025bebc4f6dab";
+var SESSION_KEY = "sftgo-pin-unlocked";
+var form = document.getElementById("pin-form");
+var input = document.getElementById("pin-input");
+var submit = document.getElementById("pin-submit");
+var error = document.getElementById("pin-error");
+var lockBtn = document.getElementById("lock-btn");
+var attempts = 0;
+
+function showError(msg){
+  error.textContent = msg;
+  error.classList.add("on");
+}
+function clearError(){
+  error.textContent = "";
+  error.classList.remove("on");
+}
+function unlock(){
+  try{ sessionStorage.setItem(SESSION_KEY, "1"); }catch(e){}
+  document.body.classList.add("unlocked");
+  input.value = "";
+  clearError();
+}
+function lock(){
+  try{ sessionStorage.removeItem(SESSION_KEY); }catch(e){}
+  document.body.classList.remove("unlocked");
+  input.value = "";
+  clearError();
+  setTimeout(function(){ input.focus(); }, 50);
+}
+function toHex(buffer){
+  return Array.prototype.map.call(new Uint8Array(buffer), function(b){
+    return ("0" + b.toString(16)).slice(-2);
+  }).join("");
+}
+function hashesMatch(a, b){
+  if(a.length !== b.length) return false;
+  var diff = 0;
+  for(var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+if(lockBtn) lockBtn.addEventListener("click", lock);
+
+form.addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var pin = input.value.trim();
+  if(!pin){ showError("PIN দিন · Enter PIN"); input.focus(); return; }
+  if(!window.crypto || !crypto.subtle || !crypto.subtle.digest){
+    showError("এই ব্রাউজারে PIN যাচাই করা যাচ্ছে না · PIN check unavailable in this browser");
+    return;
+  }
+  submit.disabled = true;
+  crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin)).then(function(buf){
+    if(hashesMatch(toHex(buf), PIN_HASH)){
+      attempts = 0;
+      submit.disabled = false;
+      unlock();
+    } else {
+      attempts++;
+      input.value = "";
+      showError("ভুল PIN · Wrong PIN");
+      var wait = Math.min(500 * attempts, 5000);
+      setTimeout(function(){
+        submit.disabled = false;
+        input.focus();
+      }, wait);
+    }
+  }).catch(function(){
+    submit.disabled = false;
+    showError("PIN যাচাই ব্যর্থ · PIN check failed");
+  });
+});
+
+if(!document.body.classList.contains("unlocked")){
+  setTimeout(function(){ input.focus(); }, 50);
+}
+})();
+</script>
+</body>
+</html>
