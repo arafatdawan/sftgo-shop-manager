@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="bn">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
-<title>SFTGO Shop Manager</title>
+<title>SFTGO SL · Gestor de gastos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Archivo:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -287,6 +287,15 @@ body.unlocked #pin-gate{display:none}
   display:inline-flex;align-items:center;margin-left:auto;
 }
 @media print{#pin-gate,#lock-btn{display:none!important}}
+
+/* ---------- language switcher ---------- */
+.lang-switch{display:inline-flex;gap:4px;align-items:center;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:4px}
+.lang-switch button{border:0;background:transparent;color:var(--muted);border-radius:999px;padding:7px 11px;min-height:36px;font-weight:700;font-size:.88rem}
+.lang-switch button.active{background:var(--brand);color:var(--brand-ink)}
+.pin-card .lang-switch{margin-bottom:18px}
+nav.jump .lang-switch{margin-left:auto}
+nav.jump #lock-btn{margin-left:0}
+@media print{.lang-switch{display:none!important}}
 </style>
 </head>
 <body>
@@ -295,11 +304,16 @@ body.unlocked #pin-gate{display:none}
   <form class="pin-card" id="pin-form" novalidate>
     <div class="pin-icon" aria-hidden="true">🔒</div>
     <h1 id="pin-title">SFTGO SL</h1>
-    <p>PIN দিন · Enter PIN</p>
+    <p id="pin-prompt">Introduce el PIN</p>
+    <div class="lang-switch" role="group" aria-label="Idioma">
+      <button type="button" data-lang-btn="es">Español</button>
+      <button type="button" data-lang-btn="en">English</button>
+      <button type="button" data-lang-btn="bn">বাংলা</button>
+    </div>
     <input type="password" id="pin-input" inputmode="numeric" pattern="[0-9]*"
            autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
            aria-label="PIN" placeholder="••••">
-    <button type="submit" class="btn primary" id="pin-submit">খুলুন · Unlock</button>
+    <button type="submit" class="btn primary" id="pin-submit">Desbloquear</button>
     <div class="pin-error" id="pin-error" role="alert"></div>
   </form>
 </div>
@@ -313,30 +327,35 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
     <div class="top-row">
       <div class="brand">
         <h1>SFTGO SL</h1>
-        <p>দোকানের খরচের হিসাব · Shop Expense Manager</p>
+        <p id="brand-sub">Gestor de gastos de tiendas</p>
       </div>
       <div class="month-nav">
-        <button type="button" id="prev-month" aria-label="আগের মাস / Previous month">‹</button>
-        <input type="month" id="month-picker" aria-label="মাস বাছুন / Choose month">
-        <button type="button" id="next-month" aria-label="পরের মাস / Next month">›</button>
+        <button type="button" id="prev-month" aria-label="Mes anterior">‹</button>
+        <input type="month" id="month-picker" aria-label="Elegir mes">
+        <button type="button" id="next-month" aria-label="Mes siguiente">›</button>
       </div>
     </div>
     <div class="month-total">
-      <span class="label" id="month-label">এই মাসের মোট খরচ · Total this month</span>
+      <span class="label" id="month-label">Total de este mes</span>
       <span class="amount" id="grand-total">€0.00</span>
       <span class="count" id="grand-count"></span>
     </div>
   </div>
 </header>
 
-<nav class="jump" aria-label="Sections">
+<nav class="jump" id="jump-nav" aria-label="Secciones">
   <div class="wrap">
-    <a href="#dashboard">ড্যাশবোর্ড · Dashboard</a>
-    <a href="#add">＋ খরচ যোগ · Add</a>
-    <a href="#entries">তালিকা · Entries</a>
-    <a href="#employees">কর্মচারী · Staff</a>
-    <a href="#backup">ব্যাকআপ · Backup</a>
-    <button type="button" id="lock-btn">🔒 লক · Lock</button>
+    <a href="#dashboard" id="nav-dashboard">Panel</a>
+    <a href="#add" id="nav-add">＋ Añadir gasto</a>
+    <a href="#entries" id="nav-entries">Registros</a>
+    <a href="#employees" id="nav-employees">Personal</a>
+    <a href="#backup" id="nav-backup">Copia de seguridad</a>
+    <div class="lang-switch" role="group" aria-label="Idioma">
+      <button type="button" data-lang-btn="es">Español</button>
+      <button type="button" data-lang-btn="en">English</button>
+      <button type="button" data-lang-btn="bn">বাংলা</button>
+    </div>
+    <button type="button" id="lock-btn">🔒 Bloquear</button>
   </div>
 </nav>
 
@@ -344,54 +363,54 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
 
   <!-- DASHBOARD -->
   <section id="dashboard">
-    <h2>সব দোকান · All Shops</h2>
-    <p class="sub">দোকানে চাপ দিলে শুধু ওই দোকানের তালিকা দেখাবে। Tap a shop to filter its entries.</p>
+    <h2 id="dashboard-title">Todas las tiendas</h2>
+    <p class="sub" id="dashboard-sub">Toca una tienda para filtrar sus registros.</p>
     <div class="shops" id="shop-cards"></div>
 
     <div class="card" style="margin-top:12px">
-      <h3 style="margin:0 0 6px">খাত অনুযায়ী মোট · Totals by Category</h3>
+      <h3 id="category-title" style="margin:0 0 6px">Totales por categoría</h3>
       <div id="category-totals"></div>
     </div>
   </section>
 
   <!-- ADD / EDIT -->
   <section id="add">
-    <h2 id="form-title">খরচ যোগ করুন · Add Expense</h2>
-    <p class="sub">তারিখ, দোকান, খাত আর টাকার পরিমাণ দিন। বেতন/অগ্রিমে কর্মচারীর নাম লাগবে।</p>
+    <h2 id="form-title">Añadir gasto</h2>
+    <p class="sub" id="add-sub">Introduce la fecha, la tienda, la categoría y el importe. Para salario/anticipo se requiere el nombre del empleado.</p>
     <div class="card">
-      <div class="editing-note" id="editing-note">✎ আপনি একটি এন্ট্রি বদলাচ্ছেন · You are editing an entry</div>
+      <div class="editing-note" id="editing-note">✎ Estás editando un registro</div>
       <form id="entry-form" novalidate>
         <div class="grid">
           <div class="field">
-            <label for="f-shop">দোকান <small>Shop</small></label>
+            <label for="f-shop" id="label-shop">Tienda</label>
             <select id="f-shop" required></select>
           </div>
           <div class="field">
-            <label for="f-category">খাত <small>Category</small></label>
+            <label for="f-category" id="label-category">Categoría</label>
             <select id="f-category" required></select>
           </div>
           <div class="field">
-            <label for="f-date">তারিখ <small>Date</small></label>
+            <label for="f-date" id="label-date">Fecha</label>
             <input type="date" id="f-date" required>
           </div>
           <div class="field">
-            <label for="f-amount">পরিমাণ € <small>Amount</small></label>
+            <label for="f-amount" id="label-amount">Importe €</label>
             <input type="number" id="f-amount" inputmode="decimal" min="0" step="0.01" placeholder="0.00" required>
           </div>
           <div class="field wide">
-            <label for="f-employee">কর্মচারীর নাম <small>Employee name (বেতন/অগ্রিমের জন্য · for salary/advance)</small></label>
-            <input type="text" id="f-employee" list="employee-list" placeholder="যেমন: Arafat" autocomplete="off">
+            <label for="f-employee"><span id="label-employee">Nombre del empleado</span> <small id="employee-hint">(para salario/anticipo)</small></label>
+            <input type="text" id="f-employee" list="employee-list" placeholder="Ej.: Arafat" autocomplete="off">
             <datalist id="employee-list"></datalist>
           </div>
           <div class="field wide">
-            <label for="f-note">নোট <small>Note (ঐচ্ছিক · optional)</small></label>
-            <textarea id="f-note" rows="2" placeholder="যেমন: জুন মাসের ভাড়া / June rent"></textarea>
+            <label for="f-note"><span id="label-note">Nota</span> <small id="note-hint">(opcional)</small></label>
+            <textarea id="f-note" rows="2" placeholder="Ej.: alquiler de junio"></textarea>
           </div>
         </div>
         <div class="form-error" id="form-error" role="alert"></div>
         <div class="form-actions">
-          <button type="submit" class="btn primary" id="save-btn">সংরক্ষণ করুন · Save</button>
-          <button type="button" class="btn" id="cancel-edit" style="display:none">বাতিল · Cancel</button>
+          <button type="submit" class="btn primary" id="save-btn">Guardar</button>
+          <button type="button" class="btn" id="cancel-edit" style="display:none">Cancelar</button>
         </div>
       </form>
     </div>
@@ -399,38 +418,38 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
 
   <!-- ENTRIES -->
   <section id="entries">
-    <h2>খরচের তালিকা · Entries</h2>
+    <h2 id="entries-title">Registros</h2>
     <p class="sub" id="entries-sub"></p>
     <div class="chips" id="shop-filter"></div>
     <div class="filter-row">
-      <select id="category-filter" aria-label="খাত বাছুন / Filter by category"></select>
-      <input type="search" id="search" placeholder="খুঁজুন: নাম বা নোট · Search name or note" aria-label="Search">
+      <select id="category-filter" aria-label="Filtrar por categoría"></select>
+      <input type="search" id="search" placeholder="Buscar: nombre o nota" aria-label="Buscar">
     </div>
     <div id="entry-list"></div>
     <div class="list-total" id="list-total" style="display:none">
-      <span>দেখানো তালিকার মোট · Shown total</span><span id="list-total-amt"></span>
+      <span id="shown-total-label">Total mostrado</span><span id="list-total-amt"></span>
     </div>
   </section>
 
   <!-- EMPLOYEES -->
   <section id="employees">
-    <h2>কর্মচারী: বেতন ও অগ্রিম · Staff Salary &amp; Advance</h2>
-    <p class="sub">নির্বাচিত মাসের হিসাব। বাকি = বেতন − অগ্রিম। For the selected month. Remaining = salary − advance.</p>
+    <h2 id="employees-title">Personal: salario y anticipo</h2>
+    <p class="sub" id="employees-sub">Para el mes seleccionado. Restante = salario − anticipo.</p>
     <div id="employee-summary"></div>
   </section>
 
   <!-- BACKUP / PRINT -->
   <section id="backup">
-    <h2>ব্যাকআপ ও রিপোর্ট · Backup &amp; Report</h2>
-    <p class="sub">ডেটা এই ফোন/ব্রাউজারেই থাকে। মাঝে মাঝে ব্যাকআপ নামিয়ে রাখুন। Data stays in this browser — download a backup regularly.</p>
+    <h2 id="backup-title">Copia de seguridad e informe</h2>
+    <p class="sub" id="backup-sub">Los datos permanecen en este teléfono/navegador. Descarga una copia de seguridad periódicamente.</p>
     <div class="card">
       <div class="backup-actions">
-        <button type="button" class="btn" id="export-btn">⬇ ব্যাকআপ নামান · Export JSON</button>
-        <label class="btn" for="import-file" style="cursor:pointer">⬆ ব্যাকআপ ফেরান · Import JSON</label>
+        <button type="button" class="btn" id="export-btn">⬇ Exportar JSON</button>
+        <label class="btn" id="import-label" for="import-file" style="cursor:pointer">⬆ Importar JSON</label>
         <input type="file" id="import-file" accept="application/json,.json" hidden>
-        <button type="button" class="btn primary" id="print-btn" style="flex:1;min-width:150px">মাসের রিপোর্ট দেখুন · Monthly Report</button>
+        <button type="button" class="btn primary" id="print-btn" style="flex:1;min-width:150px">Ver informe mensual</button>
       </div>
-      <p class="note">Import করলে আগের সব ডেটা বদলে যাবে — আগে Export করে রাখুন। Importing replaces all current data, so export first. রিপোর্ট খুলে ব্রাউজারের মেনু থেকে ছাপুন (Print) — শুধু রিপোর্টটাই ছাপা হবে। Open the report, then print from your browser menu — only the report prints.</p>
+      <p class="note" id="backup-note">Importar sustituye todos los datos actuales; exporta primero. Abre el informe e imprímelo desde el menú del navegador; solo se imprimirá el informe.</p>
     </div>
   </section>
 
@@ -442,8 +461,8 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
     <h3 id="modal-title"></h3>
     <p id="modal-body"></p>
     <div class="form-actions">
-      <button type="button" class="btn" id="modal-cancel">না · No</button>
-      <button type="button" class="btn danger" id="modal-ok">হ্যাঁ · Yes</button>
+      <button type="button" class="btn" id="modal-cancel">No</button>
+      <button type="button" class="btn danger" id="modal-ok">Sí</button>
     </div>
   </div>
 </div>
@@ -465,13 +484,153 @@ var SHOPS = [
   { id:"columbia",   name:"Columbia",                   color:"#be185d" }
 ];
 var CATEGORIES = [
-  { id:"rent",        bn:"ভাড়া",       en:"Rent",        color:"#0b6b5c" },
-  { id:"electricity", bn:"বিদ্যুৎ বিল", en:"Electricity", color:"#b45309" },
-  { id:"salary",      bn:"বেতন",        en:"Salary",      color:"#1d4ed8" },
-  { id:"advance",     bn:"অগ্রিম",      en:"Advance",     color:"#7c3aed" },
-  { id:"other",       bn:"অন্যান্য",    en:"Other",       color:"#5c6f6a" }
+  { id:"rent",        es:"Alquiler",    bn:"ভাড়া",       en:"Rent",        color:"#0b6b5c" },
+  { id:"electricity", es:"Electricidad", bn:"বিদ্যুৎ বিল", en:"Electricity", color:"#b45309" },
+  { id:"salary",      es:"Salario",     bn:"বেতন",        en:"Salary",      color:"#1d4ed8" },
+  { id:"advance",     es:"Anticipo",    bn:"অগ্রিম",      en:"Advance",     color:"#7c3aed" },
+  { id:"other",       es:"Otros",       bn:"অন্যান্য",    en:"Other",       color:"#5c6f6a" }
 ];
 var STORAGE_KEY = "sftgo-shop-manager-v1";
+
+/* ---------- language (Spanish default, English, Bengali) ---------- */
+var LANG_KEY = "sftgo-shop-manager-lang";
+var I18N = {
+  es: {
+    title:"SFTGO SL · Gestor de gastos", language:"Idioma",
+    pinPrompt:"Introduce el PIN", unlock:"Desbloquear", wrongPin:"PIN incorrecto",
+    pinUnavailable:"La comprobación del PIN no está disponible en este navegador", pinFailed:"Error al comprobar el PIN",
+    subtitle:"Gestor de gastos de tiendas", prevMonth:"Mes anterior", chooseMonth:"Elegir mes", nextMonth:"Mes siguiente",
+    totalThisMonth:"Total de este mes", sections:"Secciones", dashboard:"Panel", addNav:"＋ Añadir gasto",
+    entries:"Registros", staff:"Personal", backup:"Copia de seguridad", lock:"Bloquear",
+    allShops:"Todas las tiendas", dashboardSub:"Toca una tienda para filtrar sus registros.",
+    totalsByCategory:"Totales por categoría", addExpense:"Añadir gasto", editEntry:"Editar registro",
+    addSub:"Introduce la fecha, la tienda, la categoría y el importe. Para salario/anticipo se requiere el nombre del empleado.",
+    editing:"✎ Estás editando un registro", shop:"Tienda", category:"Categoría", date:"Fecha", amount:"Importe €",
+    employee:"Nombre del empleado", employeeHint:"(para salario/anticipo)", employeePlaceholder:"Ej.: Arafat",
+    note:"Nota", noteHint:"(opcional)", notePlaceholder:"Ej.: alquiler de junio",
+    save:"Guardar", cancel:"Cancelar", saveChanges:"Guardar cambios",
+    filterCategory:"Filtrar por categoría", searchPlaceholder:"Buscar: nombre o nota", search:"Buscar",
+    shownTotal:"Total mostrado", staffTitle:"Personal: salario y anticipo",
+    staffSub:"Para el mes seleccionado. Restante = salario − anticipo.",
+    backupTitle:"Copia de seguridad e informe",
+    backupSub:"Los datos permanecen en este teléfono/navegador. Descarga una copia de seguridad periódicamente.",
+    exportJson:"⬇ Exportar JSON", importJson:"⬆ Importar JSON", monthlyReport:"Ver informe mensual", hideReport:"Ocultar informe",
+    backupNote:"Importar sustituye todos los datos actuales; exporta primero. Abre el informe e imprímelo desde el menú del navegador; solo se imprimirá el informe.",
+    no:"No", yes:"Sí", allCategories:"Todas las categorías", all:"Todas",
+    monthTotal:"{month} — Total", noEntriesMonth:"No hay registros este mes",
+    entriesSub:"{month} — Más recientes primero.", shareOfTotal:"del total",
+    emptyEntries:"No hay registros todavía.<br>Añade el primero desde «Añadir gasto».",
+    edit:"Editar", delete:"Eliminar", emptyStaff:"No hay registros de salario o anticipo este mes.", remaining:"Restante",
+    couldNotSave:"No se pudo guardar", errDate:"Elige una fecha.", errAmount:"Introduce un importe mayor que 0.",
+    errEmployee:"El nombre del empleado es obligatorio para salario/anticipo.",
+    updated:"Registro actualizado", added:"Gasto añadido", deleteTitle:"¿Eliminar este registro?", deleted:"Eliminado",
+    backupDownloaded:"Copia de seguridad descargada", invalidJson:"Ese archivo no es JSON válido", notBackup:"No es un archivo de copia de seguridad",
+    importTitle:"¿Importar esta copia de seguridad?",
+    importBody:"Se importarán {incoming} registros y se sustituirán los {current} registros actuales.",
+    imported:"Copia de seguridad importada",
+    reportTitle:"SFTGO SL — Informe mensual de gastos", printed:"Impreso",
+    reportTotals:"Totales por tienda y categoría", total:"Total", reportStaff:"Personal: salario y anticipo",
+    employeeCol:"Empleado", allEntries:"Todos los registros", noEntriesReport:"No hay registros este mes.", grandTotal:"Total general"
+  },
+  en: {
+    title:"SFTGO SL · Shop Expense Manager", language:"Language",
+    pinPrompt:"Enter PIN", unlock:"Unlock", wrongPin:"Wrong PIN",
+    pinUnavailable:"PIN check unavailable in this browser", pinFailed:"PIN check failed",
+    subtitle:"Shop Expense Manager", prevMonth:"Previous month", chooseMonth:"Choose month", nextMonth:"Next month",
+    totalThisMonth:"Total this month", sections:"Sections", dashboard:"Dashboard", addNav:"＋ Add",
+    entries:"Entries", staff:"Staff", backup:"Backup", lock:"Lock",
+    allShops:"All Shops", dashboardSub:"Tap a shop to filter its entries.",
+    totalsByCategory:"Totals by Category", addExpense:"Add Expense", editEntry:"Edit Entry",
+    addSub:"Enter the date, shop, category and amount. Employee name is required for salary/advance.",
+    editing:"✎ You are editing an entry", shop:"Shop", category:"Category", date:"Date", amount:"Amount €",
+    employee:"Employee name", employeeHint:"(for salary/advance)", employeePlaceholder:"e.g. Arafat",
+    note:"Note", noteHint:"(optional)", notePlaceholder:"e.g. June rent",
+    save:"Save", cancel:"Cancel", saveChanges:"Save Changes",
+    filterCategory:"Filter by category", searchPlaceholder:"Search name or note", search:"Search",
+    shownTotal:"Shown total", staffTitle:"Staff Salary & Advance",
+    staffSub:"For the selected month. Remaining = salary − advance.",
+    backupTitle:"Backup & Report",
+    backupSub:"Data stays in this phone/browser — download a backup regularly.",
+    exportJson:"⬇ Export JSON", importJson:"⬆ Import JSON", monthlyReport:"Monthly Report", hideReport:"Hide Report",
+    backupNote:"Importing replaces all current data, so export first. Open the report, then print from your browser menu — only the report prints.",
+    no:"No", yes:"Yes", allCategories:"All categories", all:"All",
+    monthTotal:"{month} — Total", noEntriesMonth:"No entries this month",
+    entriesSub:"{month} — Newest first.", shareOfTotal:"of total",
+    emptyEntries:"No entries here yet.<br>Add the first one from “Add Expense” above.",
+    edit:"Edit", delete:"Delete", emptyStaff:"No salary or advance entries this month.", remaining:"Remaining",
+    couldNotSave:"Could not save", errDate:"Please choose a date.", errAmount:"Enter an amount above 0.",
+    errEmployee:"Employee name is required for salary/advance.",
+    updated:"Entry updated", added:"Expense added", deleteTitle:"Delete this entry?", deleted:"Deleted",
+    backupDownloaded:"Backup downloaded", invalidJson:"That file is not valid JSON", notBackup:"Not a backup file",
+    importTitle:"Import this backup?",
+    importBody:"This replaces all {current} current entries with {incoming} from the file.",
+    imported:"Backup imported",
+    reportTitle:"SFTGO SL — Monthly Expense Report", printed:"Printed",
+    reportTotals:"Totals by shop and category", total:"Total", reportStaff:"Staff salary & advance",
+    employeeCol:"Employee", allEntries:"All entries", noEntriesReport:"No entries this month.", grandTotal:"Grand total"
+  },
+  bn: {
+    title:"SFTGO SL · দোকানের খরচের হিসাব", language:"ভাষা",
+    pinPrompt:"PIN দিন", unlock:"খুলুন", wrongPin:"ভুল PIN",
+    pinUnavailable:"এই ব্রাউজারে PIN যাচাই করা যাচ্ছে না", pinFailed:"PIN যাচাই ব্যর্থ",
+    subtitle:"দোকানের খরচের হিসাব", prevMonth:"আগের মাস", chooseMonth:"মাস বাছুন", nextMonth:"পরের মাস",
+    totalThisMonth:"এই মাসের মোট খরচ", sections:"বিভাগ", dashboard:"ড্যাশবোর্ড", addNav:"＋ খরচ যোগ",
+    entries:"তালিকা", staff:"কর্মচারী", backup:"ব্যাকআপ", lock:"লক",
+    allShops:"সব দোকান", dashboardSub:"দোকানে চাপ দিলে শুধু ওই দোকানের তালিকা দেখাবে।",
+    totalsByCategory:"খাত অনুযায়ী মোট", addExpense:"খরচ যোগ করুন", editEntry:"এন্ট্রি বদলান",
+    addSub:"তারিখ, দোকান, খাত আর টাকার পরিমাণ দিন। বেতন/অগ্রিমে কর্মচারীর নাম লাগবে।",
+    editing:"✎ আপনি একটি এন্ট্রি বদলাচ্ছেন", shop:"দোকান", category:"খাত", date:"তারিখ", amount:"পরিমাণ €",
+    employee:"কর্মচারীর নাম", employeeHint:"(বেতন/অগ্রিমের জন্য)", employeePlaceholder:"যেমন: Arafat",
+    note:"নোট", noteHint:"(ঐচ্ছিক)", notePlaceholder:"যেমন: জুন মাসের ভাড়া",
+    save:"সংরক্ষণ করুন", cancel:"বাতিল", saveChanges:"বদল সংরক্ষণ",
+    filterCategory:"খাত বাছুন", searchPlaceholder:"খুঁজুন: নাম বা নোট", search:"খুঁজুন",
+    shownTotal:"দেখানো তালিকার মোট", staffTitle:"কর্মচারী: বেতন ও অগ্রিম",
+    staffSub:"নির্বাচিত মাসের হিসাব। বাকি = বেতন − অগ্রিম।",
+    backupTitle:"ব্যাকআপ ও রিপোর্ট",
+    backupSub:"ডেটা এই ফোন/ব্রাউজারেই থাকে। মাঝে মাঝে ব্যাকআপ নামিয়ে রাখুন।",
+    exportJson:"⬇ ব্যাকআপ নামান (JSON)", importJson:"⬆ ব্যাকআপ ফেরান (JSON)", monthlyReport:"মাসের রিপোর্ট দেখুন", hideReport:"রিপোর্ট বন্ধ করুন",
+    backupNote:"Import করলে আগের সব ডেটা বদলে যাবে — আগে Export করে রাখুন। রিপোর্ট খুলে ব্রাউজারের মেনু থেকে ছাপুন (Print) — শুধু রিপোর্টটাই ছাপা হবে।",
+    no:"না", yes:"হ্যাঁ", allCategories:"সব খাত", all:"সব দোকান",
+    monthTotal:"{month} — মোট খরচ", noEntriesMonth:"এই মাসে কোনো এন্ট্রি নেই",
+    entriesSub:"{month} — নতুন থেকে পুরনো।", shareOfTotal:"মোটের",
+    emptyEntries:"কোনো এন্ট্রি নেই।<br>উপরে “খরচ যোগ করুন” থেকে প্রথম এন্ট্রি দিন।",
+    edit:"বদলান", delete:"মুছুন", emptyStaff:"এই মাসে বেতন/অগ্রিমের এন্ট্রি নেই।", remaining:"বাকি",
+    couldNotSave:"সংরক্ষণ করা যায়নি", errDate:"তারিখ দিন।", errAmount:"সঠিক পরিমাণ দিন (0-এর বেশি)।",
+    errEmployee:"বেতন/অগ্রিমের জন্য কর্মচারীর নাম দিন।",
+    updated:"এন্ট্রি বদলানো হয়েছে", added:"খরচ যোগ হয়েছে", deleteTitle:"এন্ট্রি মুছবেন?", deleted:"মুছে ফেলা হয়েছে",
+    backupDownloaded:"ব্যাকআপ নামানো হয়েছে", invalidJson:"ফাইলটি ঠিক নয়", notBackup:"ব্যাকআপ ফাইল নয়",
+    importTitle:"ব্যাকআপ ফেরাবেন?",
+    importBody:"{incoming}টি এন্ট্রি আসবে, এখনকার {current}টি এন্ট্রি মুছে যাবে।",
+    imported:"ব্যাকআপ ফেরানো হয়েছে",
+    reportTitle:"SFTGO SL — মাসের খরচের রিপোর্ট", printed:"ছাপা হয়েছে",
+    reportTotals:"দোকান ও খাত অনুযায়ী মোট", total:"মোট", reportStaff:"কর্মচারী: বেতন ও অগ্রিম",
+    employeeCol:"কর্মচারী", allEntries:"সব এন্ট্রি", noEntriesReport:"এই মাসে কোনো এন্ট্রি নেই।", grandTotal:"সর্বমোট"
+  }
+};
+var lang = "es";
+try{
+  var savedLang = localStorage.getItem(LANG_KEY);
+  if(savedLang === "es" || savedLang === "en" || savedLang === "bn") lang = savedLang;
+}catch(e){}
+function t(key, params){
+  var text = (I18N[lang] && I18N[lang][key]) || I18N.es[key] || key;
+  if(params) Object.keys(params).forEach(function(k){ text = text.split("{"+k+"}").join(params[k]); });
+  return text;
+}
+function catName(c){ return c[lang] || c.es || c.en; }
+function locale(){ return lang === "es" ? "es-ES" : (lang === "bn" ? "bn-BD" : "en-GB"); }
+function entryCount(n){
+  if(lang === "bn") return n + "টি এন্ট্রি";
+  if(lang === "es") return n + (n === 1 ? " registro" : " registros");
+  return n + (n === 1 ? " entry" : " entries");
+}
+function itemCount(n){
+  if(lang === "bn") return n + "টি";
+  if(lang === "es") return n + (n === 1 ? " registro" : " registros");
+  return n + (n === 1 ? " item" : " items");
+}
+window.SFTGO_T = t;
+
 
 /* ---------- state ---------- */
 var entries = load();
@@ -490,7 +649,7 @@ function load(){
 }
 function save(){
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({ app:"sftgo-shop-manager", version:1, entries:entries })); }
-  catch(e){ toast("সংরক্ষণ করা যায়নি · Could not save"); }
+  catch(e){ toast(t("couldNotSave")); }
 }
 function validEntry(e){
   return e && typeof e.id === "string" && typeof e.date === "string" &&
@@ -515,12 +674,12 @@ function fmtDate(iso){
   var p = iso.split("-");
   if(p.length !== 3) return iso;
   var d = new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
-  return d.toLocaleDateString("en-GB",{ day:"numeric", month:"short", year:"numeric" });
+  return d.toLocaleDateString(locale(),{ day:"numeric", month:"short", year:"numeric" });
 }
 function monthName(ym){
   var p = ym.split("-");
   var d = new Date(Number(p[0]), Number(p[1])-1, 1);
-  return d.toLocaleDateString("en-GB",{ month:"long", year:"numeric" });
+  return d.toLocaleDateString(locale(),{ month:"long", year:"numeric" });
 }
 
 /* ---------- elements ---------- */
@@ -529,21 +688,88 @@ var monthPicker = $("month-picker");
 monthPicker.value = currentMonth();
 
 /* ---------- build static controls ---------- */
-$("f-shop").innerHTML = SHOPS.map(function(s){
-  return '<option value="'+s.id+'">'+esc(s.name)+'</option>';
-}).join("");
-$("f-category").innerHTML = CATEGORIES.map(function(c){
-  return '<option value="'+c.id+'">'+esc(c.bn)+' · '+esc(c.en)+'</option>';
-}).join("");
-$("category-filter").innerHTML =
-  '<option value="all">সব খাত · All categories</option>' +
-  CATEGORIES.map(function(c){
-    return '<option value="'+c.id+'">'+esc(c.bn)+' · '+esc(c.en)+'</option>';
+function buildControls(){
+  var shopVal = $("f-shop").value, catVal = $("f-category").value, filterVal = $("category-filter").value;
+  $("f-shop").innerHTML = SHOPS.map(function(s){
+    return '<option value="'+s.id+'">'+esc(s.name)+'</option>';
   }).join("");
+  $("f-category").innerHTML = CATEGORIES.map(function(c){
+    return '<option value="'+c.id+'">'+esc(catName(c))+'</option>';
+  }).join("");
+  $("category-filter").innerHTML =
+    '<option value="all">'+esc(t("allCategories"))+'</option>' +
+    CATEGORIES.map(function(c){
+      return '<option value="'+c.id+'">'+esc(catName(c))+'</option>';
+    }).join("");
+  if(shopVal) $("f-shop").value = shopVal;
+  if(catVal) $("f-category").value = catVal;
+  if(filterVal) $("category-filter").value = filterVal;
+}
+buildControls();
 $("f-date").value = todayISO();
 
+function setText(id, key){ var el = $(id); if(el) el.textContent = t(key); }
+function applyLanguage(rerender){
+  document.documentElement.lang = lang;
+  document.title = t("title");
+  setText("pin-prompt","pinPrompt"); setText("pin-submit","unlock");
+  setText("brand-sub","subtitle"); setText("month-label","totalThisMonth");
+  $("prev-month").setAttribute("aria-label", t("prevMonth"));
+  monthPicker.setAttribute("aria-label", t("chooseMonth"));
+  $("next-month").setAttribute("aria-label", t("nextMonth"));
+  $("jump-nav").setAttribute("aria-label", t("sections"));
+  setText("nav-dashboard","dashboard"); setText("nav-add","addNav");
+  setText("nav-entries","entries"); setText("nav-employees","staff"); setText("nav-backup","backup");
+  $("lock-btn").textContent = "🔒 " + t("lock");
+  setText("dashboard-title","allShops"); setText("dashboard-sub","dashboardSub");
+  setText("category-title","totalsByCategory");
+  $("form-title").textContent = t(editingId ? "editEntry" : "addExpense");
+  setText("add-sub","addSub"); setText("editing-note","editing");
+  setText("label-shop","shop"); setText("label-category","category");
+  setText("label-date","date"); setText("label-amount","amount");
+  setText("label-employee","employee"); setText("employee-hint","employeeHint");
+  $("f-employee").placeholder = t("employeePlaceholder");
+  setText("label-note","note"); setText("note-hint","noteHint");
+  $("f-note").placeholder = t("notePlaceholder");
+  $("save-btn").textContent = t(editingId ? "saveChanges" : "save");
+  setText("cancel-edit","cancel");
+  setText("entries-title","entries");
+  $("category-filter").setAttribute("aria-label", t("filterCategory"));
+  $("search").placeholder = t("searchPlaceholder");
+  $("search").setAttribute("aria-label", t("search"));
+  setText("shown-total-label","shownTotal");
+  setText("employees-title","staffTitle"); setText("employees-sub","staffSub");
+  setText("backup-title","backupTitle"); setText("backup-sub","backupSub");
+  setText("export-btn","exportJson"); setText("import-label","importJson");
+  $("print-btn").textContent = t($("print-report").className === "on" ? "hideReport" : "monthlyReport");
+  setText("backup-note","backupNote");
+  setText("modal-cancel","no"); setText("modal-ok","yes");
+  var groups = document.querySelectorAll(".lang-switch");
+  for(var g=0; g<groups.length; g++) groups[g].setAttribute("aria-label", t("language"));
+  var btns = document.querySelectorAll("[data-lang-btn]");
+  for(var i=0; i<btns.length; i++){
+    var active = btns[i].getAttribute("data-lang-btn") === lang;
+    btns[i].classList.toggle("active", active);
+    btns[i].setAttribute("aria-pressed", active ? "true" : "false");
+  }
+  buildControls();
+  if(rerender) render();
+}
+function setLanguage(next){
+  if(next !== "es" && next !== "en" && next !== "bn") return;
+  lang = next;
+  try{ localStorage.setItem(LANG_KEY, lang); }catch(e){}
+  applyLanguage(true);
+}
+(function(){
+  var btns = document.querySelectorAll("[data-lang-btn]");
+  for(var i=0; i<btns.length; i++){
+    btns[i].addEventListener("click", function(){ setLanguage(this.getAttribute("data-lang-btn")); });
+  }
+})();
+
 function renderShopFilter(){
-  var html = '<button type="button" class="chip'+(shopFilter==="all"?" active":"")+'" data-shop="all">সব দোকান · All</button>';
+  var html = '<button type="button" class="chip'+(shopFilter==="all"?" active":"")+'" data-shop="all">'+esc(t("all"))+'</button>';
   html += SHOPS.map(function(s){
     return '<button type="button" class="chip'+(shopFilter===s.id?" active":"")+'" data-shop="'+s.id+'">' +
       '<span class="dot" style="background:'+s.color+'"></span>'+esc(s.name)+'</button>';
@@ -570,12 +796,10 @@ function render(){
   var list = monthEntries();
   var grand = sum(list);
 
-  $("month-label").textContent = monthName(ym) + " — মোট খরচ · Total";
+  $("month-label").textContent = t("monthTotal", { month: monthName(ym) });
   $("grand-total").textContent = money(grand);
-  $("grand-count").textContent = list.length
-    ? list.length + "টি এন্ট্রি · " + list.length + (list.length===1 ? " entry" : " entries")
-    : "এই মাসে কোনো এন্ট্রি নেই · No entries this month";
-  $("entries-sub").textContent = monthName(ym) + " — নতুন থেকে পুরনো। Newest first.";
+  $("grand-count").textContent = list.length ? entryCount(list.length) : t("noEntriesMonth");
+  $("entries-sub").textContent = t("entriesSub", { month: monthName(ym) });
 
   /* shop cards */
   $("shop-cards").innerHTML = SHOPS.map(function(s){
@@ -583,14 +807,14 @@ function render(){
     var total = sum(mine);
     var rows = CATEGORIES.map(function(c){
       var v = sum(mine.filter(function(e){ return e.category === c.id; }));
-      return '<div'+(v ? '' : ' class="zero"')+'><span>'+esc(c.bn)+' · '+esc(c.en)+'</span>' +
+      return '<div'+(v ? '' : ' class="zero"')+'><span>'+esc(catName(c))+'</span>' +
         '<span class="v">'+money(v)+'</span></div>';
     }).join("");
     var share = grand > 0 ? Math.round(total / grand * 100) : 0;
     return '<button type="button" class="shop-card'+(shopFilter===s.id?" active":"")+'" data-shop="'+s.id+'">' +
       '<span class="shop-head"><span class="dot" style="background:'+s.color+'"></span>'+esc(s.name)+'</span>' +
       '<span class="shop-total" style="display:block">'+money(total)+'</span>' +
-      '<span class="shop-meta">'+mine.length+'টি এন্ট্রি · '+share+'% of total</span>' +
+      '<span class="shop-meta">'+entryCount(mine.length)+' · '+share+'% '+esc(t("shareOfTotal"))+'</span>' +
       '<span class="shop-break" style="display:grid">'+rows+'</span>' +
     '</button>';
   }).join("");
@@ -615,9 +839,9 @@ function render(){
   $("category-totals").innerHTML = catTotals.map(function(r){
     var pct = maxCat > 0 ? (r.total / maxCat * 100) : 0;
     return '<div class="cat-row">' +
-      '<div class="cat-name">'+esc(r.cat.bn)+'<small>'+esc(r.cat.en)+'</small></div>' +
+      '<div class="cat-name">'+esc(catName(r.cat))+'</div>' +
       '<div class="bar"><i style="width:'+pct+'%;background:'+r.cat.color+'"></i></div>' +
-      '<div class="cat-amt">'+money(r.total)+'<small>'+r.count+'টি</small></div>' +
+      '<div class="cat-amt">'+money(r.total)+'<small>'+itemCount(r.count)+'</small></div>' +
     '</div>';
   }).join("");
 
@@ -635,7 +859,8 @@ function renderEntries(monthList){
     if(shopFilter !== "all" && e.shop !== shopFilter) return false;
     if(catF !== "all" && e.category !== catF) return false;
     if(q){
-      var hay = ((e.employee||"") + " " + (e.note||"") + " " + shopById(e.shop).name).toLowerCase();
+      var cc = catById(e.category);
+      var hay = ((e.employee||"") + " " + (e.note||"") + " " + shopById(e.shop).name + " " + cc.es + " " + cc.en + " " + cc.bn).toLowerCase();
       if(hay.indexOf(q) === -1) return false;
     }
     return true;
@@ -646,7 +871,7 @@ function renderEntries(monthList){
 
   if(!shown.length){
     $("entry-list").innerHTML =
-      '<div class="empty">কোনো এন্ট্রি নেই।<br>No entries here yet — উপরে “খরচ যোগ করুন” থেকে প্রথম এন্ট্রি দিন।</div>';
+      '<div class="empty">'+t("emptyEntries")+'</div>';
     $("list-total").style.display = "none";
     return;
   }
@@ -657,7 +882,7 @@ function renderEntries(monthList){
       '<div class="entry-main">' +
         '<div class="entry-top">' +
           '<span class="entry-shop"><span class="dot" style="background:'+s.color+'"></span>'+esc(s.name)+'</span>' +
-          '<span class="badge">'+esc(c.bn)+' · '+esc(c.en)+'</span>' +
+          '<span class="badge">'+esc(catName(c))+'</span>' +
           '<span class="entry-date">'+esc(fmtDate(e.date))+'</span>' +
         '</div>' +
         (e.employee ? '<div class="entry-emp">👤 '+esc(e.employee)+'</div>' : '') +
@@ -666,8 +891,8 @@ function renderEntries(monthList){
       '<div class="entry-side">' +
         '<div class="entry-amt">'+money(e.amount)+'</div>' +
         '<div class="entry-btns">' +
-          '<button type="button" class="icon-btn" data-edit="'+esc(e.id)+'">বদলান · Edit</button>' +
-          '<button type="button" class="icon-btn del" data-del="'+esc(e.id)+'">মুছুন · Delete</button>' +
+          '<button type="button" class="icon-btn" data-edit="'+esc(e.id)+'">'+esc(t("edit"))+'</button>' +
+          '<button type="button" class="icon-btn del" data-del="'+esc(e.id)+'">'+esc(t("delete"))+'</button>' +
         '</div>' +
       '</div>' +
     '</article>';
@@ -704,7 +929,7 @@ function renderEmployees(list){
   var rows = employeeRows(list);
   if(!rows.length){
     $("employee-summary").innerHTML =
-      '<div class="empty">এই মাসে বেতন/অগ্রিমের এন্ট্রি নেই।<br>No salary or advance entries this month.</div>';
+      '<div class="empty">'+t("emptyStaff")+'</div>';
     return;
   }
   $("employee-summary").innerHTML = '<div class="emp-grid">' + rows.map(function(r){
@@ -713,9 +938,9 @@ function renderEmployees(list){
       '<div class="emp-name">'+esc(r.name)+'</div>' +
       '<div class="emp-shop">'+esc(shopById(r.shop).name)+'</div>' +
       '<div class="emp-rows">' +
-        '<div><span>বেতন · Salary</span><span class="v">'+money(r.salary)+'</span></div>' +
-        '<div><span>অগ্রিম · Advance</span><span class="v">'+money(r.advance)+'</span></div>' +
-        '<div class="remain"><span>বাকি · Remaining</span><span class="v">'+money(remain)+'</span></div>' +
+        '<div><span>'+esc(catName(catById("salary")))+'</span><span class="v">'+money(r.salary)+'</span></div>' +
+        '<div><span>'+esc(catName(catById("advance")))+'</span><span class="v">'+money(r.advance)+'</span></div>' +
+        '<div class="remain"><span>'+esc(t("remaining"))+'</span><span class="v">'+money(remain)+'</span></div>' +
       '</div></div>';
   }).join("") + '</div>';
 }
@@ -747,10 +972,10 @@ $("entry-form").addEventListener("submit", function(ev){
   var employee = $("f-employee").value.trim();
   var note = $("f-note").value.trim();
 
-  if(!date) return showError("তারিখ দিন · Please choose a date.");
-  if(!isFinite(amount) || amount <= 0) return showError("সঠিক পরিমাণ দিন (0-এর বেশি) · Enter an amount above 0.");
+  if(!date) return showError(t("errDate"));
+  if(!isFinite(amount) || amount <= 0) return showError(t("errAmount"));
   if((category === "salary" || category === "advance") && !employee)
-    return showError("বেতন/অগ্রিমের জন্য কর্মচারীর নাম দিন · Employee name is required for salary/advance.");
+    return showError(t("errEmployee"));
   showError("");
 
   if(editingId){
@@ -761,7 +986,7 @@ $("entry-form").addEventListener("submit", function(ev){
         entries[i].employee = employee; entries[i].note = note;
       }
     }
-    toast("এন্ট্রি বদলানো হয়েছে · Entry updated");
+    toast(t("updated"));
   }else{
     entries.push({
       id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2,8),
@@ -769,7 +994,7 @@ $("entry-form").addEventListener("submit", function(ev){
       amount: Math.round(amount * 100) / 100,
       employee: employee, note: note, createdAt: Date.now()
     });
-    toast("খরচ যোগ হয়েছে · Expense added");
+    toast(t("added"));
   }
   save();
   /* jump the view to the entry's month so the user sees it */
@@ -786,8 +1011,8 @@ function resetForm(keepShopCat){
   $("f-date").value = todayISO();
   $("editing-note").className = "editing-note";
   $("cancel-edit").style.display = "none";
-  $("save-btn").textContent = "সংরক্ষণ করুন · Save";
-  $("form-title").textContent = "খরচ যোগ করুন · Add Expense";
+  $("save-btn").textContent = t("save");
+  $("form-title").textContent = t("addExpense");
   showError("");
 }
 
@@ -804,8 +1029,8 @@ function startEdit(id){
   $("f-note").value = e.note || "";
   $("editing-note").className = "editing-note on";
   $("cancel-edit").style.display = "";
-  $("save-btn").textContent = "বদল সংরক্ষণ · Save Changes";
-  $("form-title").textContent = "এন্ট্রি বদলান · Edit Entry";
+  $("save-btn").textContent = t("saveChanges");
+  $("form-title").textContent = t("editEntry");
   showError("");
   document.getElementById("add").scrollIntoView({ behavior:"smooth" });
 }
@@ -816,14 +1041,14 @@ function askDelete(id){
   for(var i=0;i<entries.length;i++) if(entries[i].id === id) e = entries[i];
   if(!e) return;
   askConfirm(
-    "এন্ট্রি মুছবেন? · Delete this entry?",
-    shopById(e.shop).name + " — " + catById(e.category).en + " — " + money(e.amount) +
+    t("deleteTitle"),
+    shopById(e.shop).name + " — " + catName(catById(e.category)) + " — " + money(e.amount) +
       " (" + fmtDate(e.date) + ")" + (e.employee ? " — " + e.employee : ""),
     function(){
       entries = entries.filter(function(x){ return x.id !== id; });
       if(editingId === id) resetForm(false);
       save(); render();
-      toast("মুছে ফেলা হয়েছে · Deleted");
+      toast(t("deleted"));
     }
   );
 }
@@ -884,7 +1109,7 @@ $("export-btn").addEventListener("click", function(){
   document.body.appendChild(a);
   a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  toast("ব্যাকআপ নামানো হয়েছে · Backup downloaded (" + entries.length + ")");
+  toast(t("backupDownloaded") + " (" + entries.length + ")");
 });
 
 $("import-file").addEventListener("change", function(){
@@ -895,9 +1120,9 @@ $("import-file").addEventListener("change", function(){
   reader.onload = function(){
     var parsed;
     try{ parsed = JSON.parse(String(reader.result)); }
-    catch(e){ toast("ফাইলটি ঠিক নয় · That file is not valid JSON"); return; }
+    catch(e){ toast(t("invalidJson")); return; }
     var list = Array.isArray(parsed) ? parsed : parsed.entries;
-    if(!Array.isArray(list)){ toast("ব্যাকআপ ফাইল নয় · Not a backup file"); return; }
+    if(!Array.isArray(list)){ toast(t("notBackup")); return; }
     var clean = list.filter(validEntry).map(function(e){
       return {
         id: String(e.id), shop: e.shop, category: e.category, date: e.date,
@@ -907,15 +1132,13 @@ $("import-file").addEventListener("change", function(){
       };
     });
     askConfirm(
-      "ব্যাকআপ ফেরাবেন? · Import this backup?",
-      clean.length + "টি এন্ট্রি আসবে, এখনকার " + entries.length +
-        "টি এন্ট্রি মুছে যাবে। This replaces all " + entries.length +
-        " current entries with " + clean.length + " from the file.",
+      t("importTitle"),
+      t("importBody", { incoming: clean.length, current: entries.length }),
       function(){
         entries = clean;
         resetForm(false);
         save(); render();
-        toast("ব্যাকআপ ফেরানো হয়েছে · Backup imported");
+        toast(t("imported"));
       }
     );
   };
@@ -947,31 +1170,31 @@ function buildPrintReport(ym, list, grand){
 
   var entryRows = sorted.map(function(e){
     return '<tr><td>'+esc(fmtDate(e.date))+'</td><td>'+esc(shopById(e.shop).name)+'</td>' +
-      '<td>'+esc(catById(e.category).en)+'</td><td>'+esc(e.employee||"")+'</td>' +
+      '<td>'+esc(catName(catById(e.category)))+'</td><td>'+esc(e.employee||"")+'</td>' +
       '<td>'+esc(e.note||"")+'</td><td class="num">'+money(e.amount)+'</td></tr>';
   }).join("");
 
   $("print-report").innerHTML =
-    '<h1>SFTGO SL — Monthly Expense Report</h1>' +
-    '<p>'+esc(monthName(ym))+' · Printed '+esc(fmtDate(todayISO()))+'</p>' +
-    '<h2>Totals by shop and category</h2>' +
-    '<table><tr><th>Shop</th>' +
-      CATEGORIES.map(function(c){ return '<th class="num">'+esc(c.en)+'</th>'; }).join("") +
-      '<th class="num">Total</th></tr>' +
+    '<h1>'+esc(t("reportTitle"))+'</h1>' +
+    '<p>'+esc(monthName(ym))+' · '+esc(t("printed"))+' '+esc(fmtDate(todayISO()))+'</p>' +
+    '<h2>'+esc(t("reportTotals"))+'</h2>' +
+    '<table><tr><th>'+esc(t("shop"))+'</th>' +
+      CATEGORIES.map(function(c){ return '<th class="num">'+esc(catName(c))+'</th>'; }).join("") +
+      '<th class="num">'+esc(t("total"))+'</th></tr>' +
       shopRows +
-      '<tr><td><strong>All shops</strong></td>'+catCells+'<td class="num"><strong>'+money(grand)+'</strong></td></tr>' +
+      '<tr><td><strong>'+esc(t("allShops"))+'</strong></td>'+catCells+'<td class="num"><strong>'+money(grand)+'</strong></td></tr>' +
     '</table>' +
     (empRows
-      ? '<h2>Staff salary &amp; advance</h2><table><tr><th>Employee</th><th>Shop</th>' +
-        '<th class="num">Salary</th><th class="num">Advance</th><th class="num">Remaining</th></tr>' +
+      ? '<h2>'+esc(t("reportStaff"))+'</h2><table><tr><th>'+esc(t("employeeCol"))+'</th><th>'+esc(t("shop"))+'</th>' +
+        '<th class="num">'+esc(catName(catById("salary")))+'</th><th class="num">'+esc(catName(catById("advance")))+'</th><th class="num">'+esc(t("remaining"))+'</th></tr>' +
         empRows + '</table>'
       : '') +
-    '<h2>All entries ('+sorted.length+')</h2>' +
+    '<h2>'+esc(t("allEntries"))+' ('+sorted.length+')</h2>' +
     (sorted.length
-      ? '<table><tr><th>Date</th><th>Shop</th><th>Category</th><th>Employee</th><th>Note</th><th class="num">Amount</th></tr>' +
+      ? '<table><tr><th>'+esc(t("date"))+'</th><th>'+esc(t("shop"))+'</th><th>'+esc(t("category"))+'</th><th>'+esc(t("employeeCol"))+'</th><th>'+esc(t("note"))+'</th><th class="num">'+esc(t("amount"))+'</th></tr>' +
         entryRows + '</table>'
-      : '<p>No entries this month.</p>') +
-    '<p class="grand">Grand total: '+money(grand)+'</p>';
+      : '<p>'+esc(t("noEntriesReport"))+'</p>') +
+    '<p class="grand">'+esc(t("grandTotal"))+': '+money(grand)+'</p>';
 }
 
 $("print-btn").addEventListener("click", function(){
@@ -979,13 +1202,12 @@ $("print-btn").addEventListener("click", function(){
   var report = $("print-report");
   var open = report.className !== "on";
   report.className = open ? "on" : "";
-  this.textContent = open
-    ? "রিপোর্ট বন্ধ করুন · Hide Report"
-    : "মাসের রিপোর্ট দেখুন · Monthly Report";
+  this.textContent = t(open ? "hideReport" : "monthlyReport");
   if(open) report.scrollIntoView({ behavior:"smooth" });
 });
 
 /* ---------- go ---------- */
+applyLanguage(false);
 render();
 })();
 </script>
@@ -1001,6 +1223,7 @@ var submit = document.getElementById("pin-submit");
 var error = document.getElementById("pin-error");
 var lockBtn = document.getElementById("lock-btn");
 var attempts = 0;
+function pt(key){ return window.SFTGO_T ? window.SFTGO_T(key) : key; }
 
 function showError(msg){
   error.textContent = msg;
@@ -1040,9 +1263,9 @@ if(lockBtn) lockBtn.addEventListener("click", lock);
 form.addEventListener("submit", function(ev){
   ev.preventDefault();
   var pin = input.value.trim();
-  if(!pin){ showError("PIN দিন · Enter PIN"); input.focus(); return; }
+  if(!pin){ showError(pt("pinPrompt")); input.focus(); return; }
   if(!window.crypto || !crypto.subtle || !crypto.subtle.digest){
-    showError("এই ব্রাউজারে PIN যাচাই করা যাচ্ছে না · PIN check unavailable in this browser");
+    showError(pt("pinUnavailable"));
     return;
   }
   submit.disabled = true;
@@ -1054,7 +1277,7 @@ form.addEventListener("submit", function(ev){
     } else {
       attempts++;
       input.value = "";
-      showError("ভুল PIN · Wrong PIN");
+      showError(pt("wrongPin"));
       var wait = Math.min(500 * attempts, 5000);
       setTimeout(function(){
         submit.disabled = false;
@@ -1063,7 +1286,7 @@ form.addEventListener("submit", function(ev){
     }
   }).catch(function(){
     submit.disabled = false;
-    showError("PIN যাচাই ব্যর্থ · PIN check failed");
+    showError(pt("pinFailed"));
   });
 });
 
