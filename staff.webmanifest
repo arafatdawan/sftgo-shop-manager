@@ -1,0 +1,10 @@
+{
+  "name": "SFTGO Personal",
+  "short_name": "SFTGO Staff",
+  "start_url": "staff.html",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#0b6b5c",
+  "theme_color": "#0b6b5c",
+  "icons": []
+}

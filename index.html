@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="owner.webmanifest">
+<meta name="theme-color" content="#0b6b5c">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>SFTGO SL · Gestor de gastos</title>
@@ -366,6 +368,7 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
     <a href="#transfers" id="nav-transfers">Money transfer</a>
     <a href="#other-income" id="nav-other-income">Otros ingresos</a>
     <a href="#entries" id="nav-entries">Registros</a>
+    <a href="#messages" id="nav-messages">Mensajes</a>
     <a href="#backup" id="nav-backup">Copia de seguridad</a>
     <div class="lang-switch" role="group" aria-label="Idioma">
       <button type="button" data-lang-btn="es">Español</button>
@@ -571,6 +574,45 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
     <div id="staff-list"></div>
     <h3 id="employee-summary-title" style="margin:18px 0 8px">Pagos de salario del mes</h3>
     <div id="salary-payments"></div>
+  </section>
+
+
+  <!-- MESSAGES + STAFF SYNC -->
+  <section id="messages">
+    <h2>Mensajes y personal · মেসেজ ও স্টাফ</h2>
+    <p class="sub">Las ventas/gastos del personal entran aquí automáticamente. · স্টাফদের বিক্রি/খরচ auto এখানে আসবে।</p>
+    <div class="card" style="margin-bottom:12px">
+      <div class="backup-actions">
+        <button type="button" class="btn primary" id="sync-btn">⟳ Sincronizar ahora</button>
+        <button type="button" class="btn" id="owner-push-btn">🔔 Notificaciones push</button>
+      </div>
+      <p class="note" id="sync-status"></p>
+      <div id="owner-messages"></div>
+      <form id="owner-msg-form" novalidate>
+        <div class="field wide" style="margin-top:12px">
+          <label for="owner-msg-body">Mensaje para todos · সবার জন্য মেসেজ</label>
+          <textarea id="owner-msg-body" rows="3"></textarea>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn primary">Enviar · পাঠান</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 6px">Acceso del personal · স্টাফ অ্যাক্সেস (dokan / PIN change)</h3>
+      <div id="staff-access-list"></div>
+      <form id="staff-access-form" novalidate>
+        <div class="grid">
+          <div class="field"><label for="sa-name">Nombre · নাম</label><select id="sa-name"></select></div>
+          <div class="field"><label for="sa-pin">PIN nuevo (vacío = igual) · নতুন PIN</label>
+            <input type="text" id="sa-pin" inputmode="numeric" autocomplete="off" placeholder="••••"></div>
+        </div>
+        <div id="sa-shops" style="margin-top:10px"></div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:10px">
+          <input type="checkbox" id="sa-active" checked style="width:auto"> Activo · চালু আছে
+        </label>
+        <div class="form-actions"><button type="submit" class="btn primary">Guardar acceso · সেভ</button></div>
+        <p class="note" id="sa-status"></p>
+      </form>
+    </div>
   </section>
 
   <!-- BACKUP / PRINT -->
@@ -2163,6 +2205,160 @@ $("print-btn").addEventListener("click", function(){
   if(open) report.scrollIntoView({ behavior:"smooth" });
 });
 
+
+/* ---------- shared staff sync + messages + push ---------- */
+var SUPABASE_URL = "https://avygdkkwunozdjsufgny.supabase.co";
+var SUPABASE_KEY = "sb_publishable_qTFTIMlivRi5JW-E33jJnA_t5yh_JQ7";
+var VAPID_PUBLIC = "BL82JkS1T99Egf477nQszB03grGvH0Itdp1BNOBXoLD1IApkcrTkFobzrwKXAgl9WCcypjhbtce-PILHLkcgNV0";
+var staffAccess = [];
+function ownerPin(){ try{ return sessionStorage.getItem("sftgo-owner-pin") || ""; }catch(e){ return ""; } }
+function rpc(fn, body){
+  return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
+    method:"POST",
+    headers:{ "apikey":SUPABASE_KEY, "Authorization":"Bearer " + SUPABASE_KEY, "Content-Type":"application/json" },
+    body: JSON.stringify(body)
+  }).then(function(r){
+    return r.json().catch(function(){ return {}; }).then(function(data){
+      if(!r.ok) throw new Error((data && data.message) || ("HTTP " + r.status));
+      return data;
+    });
+  });
+}
+function syncFromStaff(showStatus){
+  var pin = ownerPin();
+  if(!pin){ if(showStatus) $("sync-status").textContent = "Bloquea y desbloquea con el PIN para sincronizar."; return Promise.resolve(); }
+  return rpc("owner_pull", {p_pin:pin}).then(function(data){
+    var added = 0;
+    (data.submissions || []).forEach(function(x){
+      var id = "sb-" + x.id;
+      if(x.kind === "sale"){
+        if(!sales.some(function(v){ return v.id === id; })){
+          sales.push({ id:id, shop:x.shop, date:x.entry_date, amount:Number(x.amount),
+            bank:Number(x.bank) || 0,
+            note:(x.staff_name ? x.staff_name + (x.note ? " · " + x.note : "") : x.note || ""),
+            createdAt:new Date(x.created_at).getTime() || Date.now() });
+          added++;
+        }
+      }else{
+        if(!entries.some(function(v){ return v.id === id; })){
+          entries.push({ id:id, shop:x.shop, category:x.category || "other", date:x.entry_date,
+            amount:Number(x.amount), employee:"",
+            note:(x.staff_name ? x.staff_name + (x.note ? " · " + x.note : "") : x.note || ""),
+            createdAt:new Date(x.created_at).getTime() || Date.now() });
+          added++;
+        }
+      }
+    });
+    staffAccess = data.staff || [];
+    if(added) save();
+    renderMessages(data.messages || []);
+    renderStaffAccess();
+    render();
+    $("sync-status").textContent = "✓ " + new Date().toLocaleTimeString() +
+      (added ? " · +" + added + " nuevo(s) del personal" : " · sin novedades");
+  }).catch(function(e){
+    if(showStatus) $("sync-status").textContent = "Error: " + e.message;
+  });
+}
+function renderMessages(rows){
+  var seen = Number(localStorage.getItem("sftgo-owner-msg-seen") || 0);
+  var unread = rows.filter(function(m){
+    return new Date(m.created_at).getTime() > seen && m.sender !== "Zia (Owner)";
+  }).length;
+  $("nav-messages").textContent = "Mensajes" + (unread ? " (" + unread + ")" : "");
+  $("owner-messages").innerHTML = rows.length ? rows.map(function(m){
+    return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><strong>' + esc(m.sender) +
+      '</strong> <span class="note">' + esc(new Date(m.created_at).toLocaleString()) + '</span><div>' +
+      esc(m.body) + '</div></div>';
+  }).join("") : '<p class="note">—</p>';
+}
+$("messages").addEventListener("click", function(){
+  localStorage.setItem("sftgo-owner-msg-seen", String(Date.now()));
+});
+function renderStaffAccess(){
+  $("staff-access-list").innerHTML = staffAccess.length ? staffAccess.map(function(m){
+    var shops = m.shop === "all" ? "Todas" : m.shop.split(",").map(function(id){
+      var sh = shopById(id); return sh ? sh.name : id;
+    }).join(", ");
+    return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><strong>' + esc(m.name) +
+      '</strong> · ' + esc(shops) + (m.active ? "" : ' · <span style="color:#b91c1c">OFF</span>') + '</div>';
+  }).join("") : '<p class="note">Sincroniza para ver el personal.</p>';
+  var cur = $("sa-name").value;
+  $("sa-name").innerHTML = staffAccess.map(function(m){
+    return '<option value="' + esc(m.name) + '">' + esc(m.name) + '</option>';
+  }).join("");
+  if(cur) $("sa-name").value = cur;
+  fillStaffAccessForm();
+}
+function fillStaffAccessForm(){
+  var m = null;
+  staffAccess.forEach(function(x){ if(x.name === $("sa-name").value) m = x; });
+  var allowed = !m ? [] : (m.shop === "all" ? SHOPS.map(function(s){ return s.id; }) : m.shop.split(","));
+  $("sa-shops").innerHTML = SHOPS.map(function(s){
+    return '<label style="display:inline-flex;gap:6px;align-items:center;margin:0 14px 8px 0">' +
+      '<input type="checkbox" class="sa-shop" value="' + s.id + '"' +
+      (allowed.indexOf(s.id) !== -1 ? " checked" : "") + ' style="width:auto"> ' + esc(s.name) + '</label>';
+  }).join("");
+  $("sa-active").checked = m ? !!m.active : true;
+  $("sa-pin").value = "";
+}
+$("sa-name").addEventListener("change", fillStaffAccessForm);
+$("staff-access-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var shops = Array.prototype.map.call(document.querySelectorAll(".sa-shop:checked"), function(c){ return c.value; });
+  if(!shops.length){ $("sa-status").textContent = "Elige al menos una tienda · অন্তত একটা দোকান বাছুন"; return; }
+  rpc("owner_set_staff", {p_pin:ownerPin(), p_name:$("sa-name").value,
+    p_shop:shops.join(","), p_staff_pin:$("sa-pin").value.trim(), p_active:$("sa-active").checked})
+  .then(function(){
+    $("sa-status").textContent = "✓ Guardado · সেভ হয়েছে";
+    syncFromStaff(false);
+  }).catch(function(e){ $("sa-status").textContent = "Error: " + e.message; });
+});
+$("sync-btn").addEventListener("click", function(){ syncFromStaff(true); });
+$("owner-msg-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var body = $("owner-msg-body").value.trim();
+  if(!body) return;
+  rpc("message_add", {p_name:"__owner__", p_pin:ownerPin(), p_body:body}).then(function(data){
+    $("owner-msg-body").value = "";
+    localStorage.setItem("sftgo-owner-msg-seen", String(Date.now()));
+    fetch(SUPABASE_URL + "/functions/v1/send-push", {
+      method:"POST",
+      headers:{ "apikey":SUPABASE_KEY, "Authorization":"Bearer " + SUPABASE_KEY, "Content-Type":"application/json" },
+      body: JSON.stringify({name:"__owner__", pin:ownerPin(), message_id:data.id})
+    }).catch(function(){});
+    syncFromStaff(false);
+  }).catch(function(e){ $("sync-status").textContent = "Error: " + e.message; });
+});
+function urlB64ToUint8(base64){
+  var pad = "=".repeat((4 - base64.length % 4) % 4);
+  var raw = atob((base64 + pad).replace(/-/g,"+").replace(/_/g,"/"));
+  var out = new Uint8Array(raw.length);
+  for(var i=0;i<raw.length;i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+$("owner-push-btn").addEventListener("click", function(){
+  if(!("serviceWorker" in navigator) || !("PushManager" in window)){
+    $("sync-status").textContent = "Añade la página a la pantalla de inicio primero · আগে home screen এ add করুন";
+    return;
+  }
+  navigator.serviceWorker.register("sw.js").then(function(reg){
+    return Notification.requestPermission().then(function(perm){
+      if(perm !== "granted") throw new Error("denied");
+      return reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:urlB64ToUint8(VAPID_PUBLIC)});
+    });
+  }).then(function(sub){
+    return rpc("push_subscribe", {p_name:"__owner__", p_pin:ownerPin(), p_subscription:sub.toJSON()});
+  }).then(function(){
+    $("sync-status").textContent = "✓ Push activado · Push চালু";
+  }).catch(function(){
+    $("sync-status").textContent = "No se pudo activar push · home screen থেকে খুলে আবার চেষ্টা করুন";
+  });
+});
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
+setTimeout(function(){ syncFromStaff(false); }, 800);
+setInterval(function(){ syncFromStaff(false); }, 30000);
+
 /* ---------- go ---------- */
 applyLanguage(false);
 render();
@@ -2190,14 +2386,14 @@ function clearError(){
   error.textContent = "";
   error.classList.remove("on");
 }
-function unlock(){
-  try{ sessionStorage.setItem(SESSION_KEY, "1"); }catch(e){}
+function unlock(pin){
+  try{ sessionStorage.setItem(SESSION_KEY, "1"); if(pin) sessionStorage.setItem("sftgo-owner-pin", pin); }catch(e){}
   document.body.classList.add("unlocked");
   input.value = "";
   clearError();
 }
 function lock(){
-  try{ sessionStorage.removeItem(SESSION_KEY); }catch(e){}
+  try{ sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem("sftgo-owner-pin"); }catch(e){}
   document.body.classList.remove("unlocked");
   input.value = "";
   clearError();
@@ -2230,7 +2426,7 @@ form.addEventListener("submit", function(ev){
     if(hashesMatch(toHex(buf), PIN_HASH)){
       attempts = 0;
       submit.disabled = false;
-      unlock();
+      unlock(pin);
     } else {
       attempts++;
       input.value = "";
