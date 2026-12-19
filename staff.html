@@ -62,13 +62,27 @@ h2{font-size:1.12rem;margin:4px 0 8px}
     <div class="error" id="login-error" role="alert"></div>
   </section>
 
+  <!-- SET PIN (first time / approved) -->
+  <section class="card hidden" id="setpin-card">
+    <h2>Elige tu PIN · তোমার PIN set করো</h2>
+    <p class="sub">4-8 dígitos · 4-8 সংখ্যা</p>
+    <label for="new-pin">PIN nuevo · নতুন PIN</label>
+    <input type="password" id="new-pin" inputmode="numeric" autocomplete="off" placeholder="••••">
+    <label for="new-pin2">Repite el PIN · আবার PIN</label>
+    <input type="password" id="new-pin2" inputmode="numeric" autocomplete="off" placeholder="••••">
+    <button class="btn" id="setpin-btn" type="button">Guardar PIN · PIN সেভ</button>
+    <div class="error" id="setpin-error" role="alert"></div>
+  </section>
+
   <!-- APP -->
   <div id="app" class="hidden">
     <section class="card">
       <div class="who" id="who"></div>
       <div class="shops" id="who-shops"></div>
       <button class="btn secondary" id="push-btn" type="button">🔔 Activar notificaciones · নোটিফিকেশন চালু করুন</button>
+      <button class="btn secondary" id="pin-request-btn" type="button">Cambiar PIN · PIN change</button>
       <button class="btn secondary" id="logout-btn" type="button">Salir · লগআউট</button>
+      <div class="ok" id="pin-request-status"></div>
       <div class="ok" id="push-status"></div>
     </section>
 
@@ -246,9 +260,40 @@ function doLogin(name, pin){
   return rpc("staff_login", { p_name:name, p_pin:pin }).then(function(data){
     session = { name:data.name || name, pin:pin, shop:data.shop || "all" };
     try{ sessionStorage.setItem("sftgo-staff", JSON.stringify(session)); }catch(e){}
-    showApp();
+    if(data.must_change){
+      $("login-card").classList.add("hidden");
+      $("app").classList.add("hidden");
+      $("setpin-card").classList.remove("hidden");
+    }else{
+      showApp();
+    }
   });
 }
+$("setpin-btn").addEventListener("click", function(){
+  var a = $("new-pin").value.trim(), b = $("new-pin2").value.trim();
+  $("setpin-error").textContent = "";
+  if(!/^[0-9]{4,8}$/.test(a)){ $("setpin-error").textContent = "PIN 4-8 dígitos · PIN 4-8 সংখ্যা"; return; }
+  if(a !== b){ $("setpin-error").textContent = "No coinciden · দুই PIN মিলে নাই"; return; }
+  rpc("staff_set_pin", { p_name:session.name, p_pin:session.pin, p_new_pin:a }).then(function(){
+    session.pin = a;
+    try{ sessionStorage.setItem("sftgo-staff", JSON.stringify(session)); }catch(e){}
+    $("setpin-card").classList.add("hidden");
+    showApp();
+  }).catch(function(e){ $("setpin-error").textContent = e.message; });
+});
+$("pin-request-btn").addEventListener("click", function(){
+  rpc("pin_change_request", { p_name:session.name, p_pin:session.pin }).then(function(data){
+    $("pin-request-status").textContent = "✓ Solicitud enviada al propietario · মালিকের কাছে request গেছে, approve হলে পরের login এ নতুন PIN set করতে পারবে";
+    fetch(SUPABASE_URL + "/functions/v1/send-push", {
+      method:"POST",
+      headers:{ "apikey":SUPABASE_KEY, "Authorization":"Bearer " + SUPABASE_KEY, "Content-Type":"application/json" },
+      body: JSON.stringify({name:session.name, pin:session.pin, message_id:data.message_id})
+    }).catch(function(){});
+  }).catch(function(e){
+    $("pin-request-status").textContent = e.message === "request already pending"
+      ? "Ya hay una solicitud pendiente · আগের request এখনো pending" : e.message;
+  });
+});
 $("login-btn").addEventListener("click", function(){
   var name = $("login-name").value, pin = $("login-pin").value.trim();
   $("login-error").textContent = "";

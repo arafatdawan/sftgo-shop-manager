@@ -593,6 +593,7 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
       </div>
       <h3 style="margin:14px 0 6px">Últimas entradas del personal · স্টাফদের সর্বশেষ এন্ট্রি</h3>
       <div id="staff-entries"><p class="note">Pulsa Sincronizar · Sincronizar চাপুন</p></div>
+      <div id="pin-requests"></div>
       <div id="owner-messages"></div>
       <form id="owner-msg-form" novalidate>
         <div class="field wide" style="margin-top:12px">
@@ -2260,6 +2261,7 @@ function syncFromStaff(showStatus){
     });
     staffAccess = data.staff || [];
     renderStaffEntries(data.submissions || []);
+    renderPinRequests(data.pin_requests || []);
     if(added) save();
     renderMessages(data.messages || []);
     renderStaffAccess();
@@ -2283,6 +2285,25 @@ function renderStaffEntries(rows){
       (x.category ? " · " + esc(x.category) : "") + (x.note ? " · " + esc(x.note) : "") +
       '</div></div><strong>' + money(Number(x.amount)) + '</strong></div>';
   }).join("") : '<p class="note">Todavía no hay entradas del personal · এখনো স্টাফ এন্ট্রি নাই</p>';
+}
+function renderPinRequests(rows){
+  $("pin-requests").innerHTML = rows.length ? rows.map(function(r){
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid #f59e0b;border-radius:10px;margin-bottom:10px">' +
+      '<div><strong>' + esc(r.staff_name) + '</strong> PIN change korte chay' +
+      '<div class="note">' + esc(new Date(r.created_at).toLocaleString()) + '</div></div>' +
+      '<div style="display:flex;gap:8px">' +
+      '<button type="button" class="btn primary" data-pin-approve="' + r.id + '">Approve</button>' +
+      '<button type="button" class="btn" data-pin-reject="' + r.id + '">Reject</button></div></div>';
+  }).join("") : "";
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pin-approve],[data-pin-reject]"), function(btn){
+    btn.addEventListener("click", function(){
+      var approve = btn.hasAttribute("data-pin-approve");
+      var id = btn.getAttribute(approve ? "data-pin-approve" : "data-pin-reject");
+      rpc("owner_pin_decide", {p_pin:ownerPin(), p_request_id:id, p_approve:approve})
+      .then(function(){ syncFromStaff(true); })
+      .catch(function(e){ $("sync-status").textContent = "Error: " + e.message; });
+    });
+  });
 }
 function renderMessages(rows){
   var seen = Number(localStorage.getItem("sftgo-owner-msg-seen") || 0);
