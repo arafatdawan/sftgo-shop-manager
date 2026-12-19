@@ -587,6 +587,12 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
         <button type="button" class="btn" id="owner-push-btn">🔔 Notificaciones push</button>
       </div>
       <p class="note" id="sync-status"></p>
+      <div class="field" id="sync-pin-wrap" style="margin:10px 0">
+        <label for="sync-pin">PIN del propietario (para sincronizar) · মালিকের PIN</label>
+        <input type="password" id="sync-pin" inputmode="numeric" autocomplete="off" placeholder="••••">
+      </div>
+      <h3 style="margin:14px 0 6px">Últimas entradas del personal · স্টাফদের সর্বশেষ এন্ট্রি</h3>
+      <div id="staff-entries"><p class="note">Pulsa Sincronizar · Sincronizar চাপুন</p></div>
       <div id="owner-messages"></div>
       <form id="owner-msg-form" novalidate>
         <div class="field wide" style="margin-top:12px">
@@ -2226,7 +2232,10 @@ function rpc(fn, body){
 }
 function syncFromStaff(showStatus){
   var pin = ownerPin();
-  if(!pin){ if(showStatus) $("sync-status").textContent = "Bloquea y desbloquea con el PIN para sincronizar."; return Promise.resolve(); }
+  var typed = $("sync-pin") ? $("sync-pin").value.trim() : "";
+  if(typed){ pin = typed; try{ sessionStorage.setItem("sftgo-owner-pin", pin); }catch(e){} }
+  if(!pin){ $("sync-status").textContent = "Escribe el PIN arriba y pulsa Sincronizar · উপরে PIN লিখে Sincronizar চাপুন"; return Promise.resolve(); }
+  $("sync-status").textContent = "Sincronizando…";
   return rpc("owner_pull", {p_pin:pin}).then(function(data){
     var added = 0;
     (data.submissions || []).forEach(function(x){
@@ -2250,15 +2259,30 @@ function syncFromStaff(showStatus){
       }
     });
     staffAccess = data.staff || [];
+    renderStaffEntries(data.submissions || []);
     if(added) save();
     renderMessages(data.messages || []);
     renderStaffAccess();
     render();
+    if($("sync-pin-wrap")) $("sync-pin-wrap").style.display = "none";
     $("sync-status").textContent = "✓ " + new Date().toLocaleTimeString() +
       (added ? " · +" + added + " nuevo(s) del personal" : " · sin novedades");
   }).catch(function(e){
     if(showStatus) $("sync-status").textContent = "Error: " + e.message;
   });
+}
+function renderStaffEntries(rows){
+  var recent = rows.slice().sort(function(a,b){
+    return new Date(b.created_at) - new Date(a.created_at);
+  }).slice(0, 30);
+  $("staff-entries").innerHTML = recent.length ? recent.map(function(x){
+    var sh = shopById(x.shop);
+    return '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)">' +
+      '<div><strong>' + (x.kind === "sale" ? "Venta" : "Gasto") + '</strong> · ' + esc(sh ? sh.name : x.shop) +
+      ' · ' + esc(x.staff_name) + '<div class="note">' + esc(x.entry_date) +
+      (x.category ? " · " + esc(x.category) : "") + (x.note ? " · " + esc(x.note) : "") +
+      '</div></div><strong>' + money(Number(x.amount)) + '</strong></div>';
+  }).join("") : '<p class="note">Todavía no hay entradas del personal · এখনো স্টাফ এন্ট্রি নাই</p>';
 }
 function renderMessages(rows){
   var seen = Number(localStorage.getItem("sftgo-owner-msg-seen") || 0);
