@@ -362,9 +362,10 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
     <a href="#dashboard" id="nav-dashboard">Panel</a>
     <a href="#add" id="nav-add">＋ Añadir gasto</a>
     <a href="#sales" id="nav-sales">Ventas</a>
+    <a href="#employees" id="nav-employees">Salario</a>
+    <a href="#transfers" id="nav-transfers">Money transfer</a>
     <a href="#other-income" id="nav-other-income">Otros ingresos</a>
     <a href="#entries" id="nav-entries">Registros</a>
-    <a href="#employees" id="nav-employees">Personal</a>
     <a href="#backup" id="nav-backup">Copia de seguridad</a>
     <div class="lang-switch" role="group" aria-label="Idioma">
       <button type="button" data-lang-btn="es">Español</button>
@@ -383,6 +384,11 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
     <p class="sub" id="dashboard-sub">Toca una tienda para filtrar sus registros.</p>
     <div class="summary-grid" id="summary-grid"></div>
     <div class="shops" id="shop-cards"></div>
+
+    <div class="card" style="margin-top:12px">
+      <h3 id="daily-title" style="margin:0 0 6px">Gasto de hoy por tienda</h3>
+      <div id="daily-totals"></div>
+    </div>
 
     <div class="card" style="margin-top:12px">
       <h3 id="category-title" style="margin:0 0 6px">Totales por categoría</h3>
@@ -415,10 +421,6 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
             <input type="text" id="f-amount" inputmode="decimal" autocomplete="off" placeholder="0,00" required>
           </div>
           <div class="field wide">
-            <label for="f-employee"><span id="label-employee">Nombre del empleado</span> <small id="employee-hint">(para salario/anticipo)</small></label>
-            <select id="f-employee"></select>
-          </div>
-          <div class="field wide">
             <label for="f-note"><span id="label-note">Nota</span> <small id="note-hint">(opcional)</small></label>
             <textarea id="f-note" rows="2" placeholder="Ej.: alquiler de junio"></textarea>
           </div>
@@ -443,6 +445,8 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
           <div class="field"><label for="s-shop" id="label-sales-shop">Tienda</label><select id="s-shop" required></select></div>
           <div class="field"><label for="s-date" id="label-sales-date">Fecha</label><input type="date" id="s-date" required></div>
           <div class="field"><label for="s-amount" id="label-sales-amount">Venta €</label><input type="text" id="s-amount" inputmode="decimal" autocomplete="off" placeholder="0,00" required></div>
+          <div class="field"><label for="s-bank" id="label-sales-bank">Al banco €</label><input type="text" id="s-bank" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+          <div class="field"><label id="label-sales-cash">Efectivo (auto)</label><div class="list-total" style="margin:0"><span id="sales-cash-auto">0,00 €</span></div></div>
           <div class="field"><label for="s-note"><span id="label-sales-note">Nota</span> <small id="sales-note-hint">(opcional)</small></label><input type="text" id="s-note" autocomplete="off"></div>
         </div>
         <div class="form-error" id="sales-error" role="alert"></div>
@@ -453,6 +457,10 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
       </form>
     </div>
     <div class="list-total" id="sales-month-total" style="display:flex;margin-top:12px"><span id="sales-month-label">Ventas del mes</span><span id="sales-month-total-amt"></span></div>
+    <div class="list-total" style="display:flex"><span id="sales-bank-label">Al banco</span><span id="sales-bank-total-amt"></span></div>
+    <div class="list-total" style="display:flex"><span id="sales-cash-label">Efectivo</span><span id="sales-cash-total-amt"></span></div>
+    <h3 id="sales-list-title" style="margin:18px 0 8px">Ventas del mes (toca Editar para corregir)</h3>
+    <div id="sales-list"></div>
   </section>
 
   <!-- OTHER INCOME -->
@@ -477,6 +485,33 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
     <div class="card" style="margin-top:12px"><div id="other-income-totals"></div>
       <div class="list-total"><span id="other-income-month-label">Otros ingresos del mes</span><span id="other-income-month-total-amt"></span></div>
     </div>
+    <div id="other-income-list" style="margin-top:12px"></div>
+  </section>
+
+  <!-- MONEY TRANSFER -->
+  <section id="transfers">
+    <h2 id="transfers-title">Money transfer</h2>
+    <p class="sub" id="transfers-sub">Cuánto se envió por tienda. La comisión, si hay, cuenta como ingreso.</p>
+    <div class="card">
+      <div class="editing-note" id="transfer-editing-note">✎ Estás editando un envío</div>
+      <form id="transfer-form" novalidate>
+        <div class="grid">
+          <div class="field"><label for="tr-shop" id="label-transfer-shop">Tienda</label><select id="tr-shop" required></select></div>
+          <div class="field"><label for="tr-date" id="label-transfer-date">Fecha</label><input type="date" id="tr-date" required></div>
+          <div class="field"><label for="tr-amount" id="label-transfer-amount">Enviado €</label><input type="text" id="tr-amount" inputmode="decimal" autocomplete="off" placeholder="0,00" required></div>
+          <div class="field"><label for="tr-commission" id="label-transfer-commission">Comisión €</label><input type="text" id="tr-commission" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+          <div class="field wide"><label for="tr-note"><span id="label-transfer-note">Nota</span> <small id="transfer-note-hint">(opcional)</small></label><input type="text" id="tr-note" autocomplete="off"></div>
+        </div>
+        <div class="form-error" id="transfer-error" role="alert"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="transfer-save-btn">Guardar envío</button>
+          <button type="button" class="btn" id="transfer-cancel-edit" style="display:none">Cancelar</button>
+        </div>
+      </form>
+    </div>
+    <div class="list-total" style="display:flex;margin-top:12px"><span id="transfer-month-label">Enviado este mes</span><span id="transfer-month-total-amt"></span></div>
+    <div class="list-total" style="display:flex"><span id="transfer-commission-label">Comisión del mes</span><span id="transfer-commission-total-amt"></span></div>
+    <div id="transfer-list" style="margin-top:12px"></div>
   </section>
 
   <!-- ENTRIES -->
@@ -496,14 +531,34 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
 
   <!-- EMPLOYEES -->
   <section id="employees">
-    <h2 id="employees-title">Personal: salario y anticipo</h2>
-    <p class="sub" id="employees-sub">Para el mes seleccionado. Restante = salario − anticipo.</p>
+    <h2 id="employees-title">Salario del personal</h2>
+    <p class="sub" id="employees-sub">Apartado separado: el salario no entra en el gasto de la tienda. Debido = salario mensual − pagado − anticipo.</p>
+    <div class="card" style="margin-bottom:12px">
+      <h3 id="pay-title" style="margin:0 0 10px">Pagar salario / anticipo</h3>
+      <div class="editing-note" id="pay-editing-note">✎ Estás editando un pago</div>
+      <form id="pay-form" novalidate>
+        <div class="grid">
+          <div class="field"><label for="p-employee" id="label-pay-employee">Empleado</label><select id="p-employee" required></select></div>
+          <div class="field"><label for="p-type" id="label-pay-type">Tipo</label><select id="p-type" required></select></div>
+          <div class="field"><label for="p-shop" id="label-pay-shop">Tienda</label><select id="p-shop" required></select></div>
+          <div class="field"><label for="p-date" id="label-pay-date">Fecha</label><input type="date" id="p-date" required></div>
+          <div class="field"><label for="p-amount" id="label-pay-amount">Importe €</label><input type="text" id="p-amount" inputmode="decimal" autocomplete="off" placeholder="0,00" required></div>
+          <div class="field"><label for="p-note"><span id="label-pay-note">Nota</span> <small id="pay-note-hint">(opcional)</small></label><input type="text" id="p-note" autocomplete="off"></div>
+        </div>
+        <div class="form-error" id="pay-error" role="alert"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="pay-save-btn">Guardar pago</button>
+          <button type="button" class="btn" id="pay-cancel-edit" style="display:none">Cancelar</button>
+        </div>
+      </form>
+    </div>
     <div class="card" style="margin-bottom:12px">
       <div class="editing-note" id="staff-editing-note">✎ Estás editando personal</div>
       <form id="staff-form" novalidate>
         <div class="grid">
           <div class="field"><label for="st-name" id="label-staff-name">Nombre</label><input type="text" id="st-name" autocomplete="off" required></div>
           <div class="field"><label for="st-role" id="label-staff-role">Cargo</label><input type="text" id="st-role" autocomplete="off"></div>
+          <div class="field"><label for="st-salary" id="label-staff-salary">Salario mensual €</label><input type="text" id="st-salary" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
           <div class="field wide"><label for="st-shop" id="label-staff-shop">Tienda</label><select id="st-shop"></select></div>
         </div>
         <div class="form-error" id="staff-error" role="alert"></div>
@@ -514,8 +569,8 @@ try{ if(sessionStorage.getItem("sftgo-pin-unlocked")==="1") document.body.classL
       </form>
     </div>
     <div id="staff-list"></div>
-    <h3 id="employee-summary-title" style="margin:18px 0 8px">Salario y anticipo del mes</h3>
-    <div id="employee-summary"></div>
+    <h3 id="employee-summary-title" style="margin:18px 0 8px">Pagos de salario del mes</h3>
+    <div id="salary-payments"></div>
   </section>
 
   <!-- BACKUP / PRINT -->
@@ -564,12 +619,21 @@ var SHOPS = [
   { id:"columbia",   name:"Columbia",                   color:"#be185d" }
 ];
 var CATEGORIES = [
-  { id:"rent",        es:"Alquiler",    bn:"ভাড়া",       en:"Rent",        color:"#0b6b5c" },
-  { id:"electricity", es:"Electricidad", bn:"বিদ্যুৎ বিল", en:"Electricity", color:"#b45309" },
-  { id:"salary",      es:"Salario",     bn:"বেতন",        en:"Salary",      color:"#1d4ed8" },
-  { id:"advance",     es:"Anticipo",    bn:"অগ্রিম",      en:"Advance",     color:"#7c3aed" },
-  { id:"other",       es:"Otros",       bn:"অন্যান্য",    en:"Other",       color:"#5c6f6a" }
+  { id:"rent",        es:"Alquiler",     bn:"ভাড়া",            en:"Rent",         color:"#0b6b5c" },
+  { id:"products",    es:"Productos (compra diaria)", bn:"প্রোডাক্ট কেনা", en:"Products (daily purchase)", color:"#0369a1" },
+  { id:"accessories", es:"Accesorios",   bn:"অ্যাক্সেসরিজ",    en:"Accessories",  color:"#9333ea" },
+  { id:"alta",        es:"Alta",         bn:"আলতা (Alta)",     en:"Alta",         color:"#c2410c" },
+  { id:"tax",         es:"Impuestos (trimestral)", bn:"ট্যাক্স (৩ মাস পরপর)", en:"Tax (quarterly)", color:"#991b1b" },
+  { id:"electricity", es:"Electricidad", bn:"বিদ্যুৎ বিল",      en:"Electricity",  color:"#b45309" },
+  { id:"water",       es:"Agua",         bn:"পানির বিল",        en:"Water",        color:"#0284c7" },
+  { id:"utilities",   es:"Servicios (utilities)", bn:"ইউটিলিটিস", en:"Utilities",   color:"#0f766e" },
+  { id:"other",       es:"Otros",        bn:"অন্যান্য",         en:"Other",        color:"#5c6f6a" },
+  { id:"salary",      es:"Salario",      bn:"বেতন",             en:"Salary",       color:"#1d4ed8" },
+  { id:"advance",     es:"Anticipo",     bn:"অগ্রিম",           en:"Advance",      color:"#7c3aed" }
 ];
+/* Salary/advance live in their own section, never in shop expenses. */
+var EXPENSE_CATEGORIES = CATEGORIES.filter(function(c){ return c.id !== "salary" && c.id !== "advance"; });
+function isSalaryEntry(e){ return e.category === "salary" || e.category === "advance"; }
 var INCOME_TYPES = [
   { id:"delivery", es:"Paquetes de entrega", en:"Delivery packages", bn:"ডেলিভারি প্যাকেজ", color:"#0b6b5c" },
   { id:"partners", es:"Socios / partners", en:"Partners", bn:"পার্টনার", color:"#1d4ed8" },
@@ -589,14 +653,14 @@ var I18N = {
     entries:"Registros", staff:"Personal", backup:"Copia de seguridad", lock:"Bloquear",
     allShops:"Todas las tiendas", dashboardSub:"Toca una tienda para filtrar sus registros.",
     totalsByCategory:"Totales por categoría", addExpense:"Añadir gasto", editEntry:"Editar registro",
-    addSub:"Introduce la fecha, la tienda, la categoría y el importe. Para salario/anticipo se requiere el nombre del empleado.",
+    addSub:"Gasto de la tienda: fecha, tienda, categoría e importe. El salario va en su apartado separado.",
     editing:"✎ Estás editando un registro", shop:"Tienda", category:"Categoría", date:"Fecha", amount:"Importe €",
     employee:"Nombre del empleado", employeeHint:"(para salario/anticipo)", employeePlaceholder:"Ej.: Arafat",
     note:"Nota", noteHint:"(opcional)", notePlaceholder:"Ej.: alquiler de junio",
     save:"Guardar", cancel:"Cancelar", saveChanges:"Guardar cambios",
     filterCategory:"Filtrar por categoría", searchPlaceholder:"Buscar: nombre o nota", search:"Buscar",
-    shownTotal:"Total mostrado", staffTitle:"Personal: salario y anticipo",
-    staffSub:"Para el mes seleccionado. Restante = salario − anticipo.",
+    shownTotal:"Total mostrado", staffTitle:"Salario del personal",
+    staffSub:"Apartado separado: el salario no entra en el gasto de la tienda. Debido = salario mensual − pagado − anticipo.",
     backupTitle:"Copia de seguridad e informe",
     backupSub:"Los datos permanecen en este teléfono/navegador. Descarga una copia de seguridad periódicamente.",
     exportJson:"⬇ Exportar JSON", importJson:"⬆ Importar JSON", monthlyReport:"Ver informe mensual", hideReport:"Ocultar informe",
@@ -615,7 +679,7 @@ var I18N = {
     imported:"Copia de seguridad importada",
     reportTitle:"SFTGO SL — Informe mensual de gastos", printed:"Impreso",
     reportTotals:"Totales por tienda y categoría", total:"Total", reportStaff:"Personal: salario y anticipo",
-    employeeCol:"Empleado", allEntries:"Todos los registros", noEntriesReport:"No hay registros este mes.", grandTotal:"Total general", sales:"Ventas", salesTitle:"Ventas", salesSub:"Añade ventas; se muestra solo el total del mes. Ventas − gastos = beneficio/pérdida.",
+    employeeCol:"Empleado", allEntries:"Todos los registros", noEntriesReport:"No hay registros este mes.", grandTotal:"Total general", sales:"Ventas", salesTitle:"Ventas", salesSub:"Venta total y cuánto entró al banco; el efectivo sale automático. Abajo puedes corregir cualquier venta.",
     salesAmount:"Venta €", saveSale:"Guardar venta", editingSale:"✎ Estás editando una venta", saleAdded:"Venta añadida", saleUpdated:"Venta actualizada",
     deleteSaleTitle:"¿Eliminar esta venta?",
     monthSales:"Ventas del mes", monthExpenses:"Gastos del mes", netProfit:"Beneficio / pérdida", profit:"Beneficio", loss:"Pérdida",
@@ -624,13 +688,27 @@ var I18N = {
     editingStaff:"✎ Estás editando personal", staffAdded:"Personal añadido", staffUpdated:"Personal actualizado",
     deleteStaffTitle:"¿Eliminar a esta persona?", deleteStaffBody:"Sus registros de salario/anticipo se conservarán.",
     errStaffName:"Escribe el nombre.", errStaffDuplicate:"Ese nombre ya existe.", allShopsOption:"Todas las tiendas",
-    ownerRole:"Propietario", staffRoleDefault:"Personal", selectEmployee:"— Elegir empleado —", summaryTitle:"Salario y anticipo del mes",
+    ownerRole:"Propietario", staffRoleDefault:"Personal", selectEmployee:"— Elegir empleado —", summaryTitle:"Pagos de salario del mes",
     reportSales:"Ventas, otros ingresos, ingreso total, gastos y neto por tienda",
     otherIncome:"Otros ingresos", otherIncomeTitle:"Otros ingresos",
-    otherIncomeSub:"Paquetes de entrega, socios y otros ingresos. Se muestra solo el total del mes.",
+    otherIncomeSub:"Paquetes de entrega, socios y otros ingresos. Abajo puedes corregirlos.",
     incomeType:"Tipo", incomeAmount:"Ingreso €", saveIncome:"Guardar ingreso", incomeAdded:"Ingreso añadido",
     sourceNote:"Origen / nota", monthOtherIncome:"Otros ingresos del mes", totalIncome:"Ingreso total",
     otherIncomeWord:"Otros ingresos", totalIncomeWord:"Ingreso total",
+    salaryNav:"Salario", transfers:"Money transfer", dailyTitle:"Gasto de hoy por tienda",
+    productsToday:"Productos comprados hoy", noProductsToday:"Hoy no se compraron productos.",
+    bank:"Al banco", cash:"Efectivo", cashAuto:"Efectivo (auto)", errBank:"Lo del banco no puede superar la venta.",
+    salesListTitle:"Ventas del mes (toca Editar para corregir)", emptySales:"No hay ventas este mes.",
+    emptyOther:"No hay otros ingresos este mes.", incomeUpdated:"Ingreso actualizado", deleteIncomeTitle:"¿Eliminar este ingreso?",
+    payTitle:"Pagar salario / anticipo", payType:"Tipo", savePay:"Guardar pago", editingPay:"✎ Estás editando un pago",
+    payAdded:"Pago guardado", payUpdated:"Pago actualizado", deletePayTitle:"¿Eliminar este pago?",
+    monthlySalary:"Salario mensual €", monthlySalaryWord:"Salario mensual", paidWord:"Pagado", dueWord:"Debido",
+    salaryPaidMonth:"Salario pagado (mes)", shopExpensesWord:"Gasto tienda",
+    transfersTitle:"Money transfer", transfersSub:"Cuánto se envió por tienda. La comisión, si hay, cuenta como ingreso.",
+    transferAmount:"Enviado €", transferCommission:"Comisión €", saveTransfer:"Guardar envío",
+    editingTransfer:"✎ Estás editando un envío", transferAdded:"Envío guardado", transferUpdated:"Envío actualizado",
+    deleteTransferTitle:"¿Eliminar este envío?", transferMonth:"Enviado este mes", commissionMonth:"Comisión del mes",
+    emptyTransfers:"No hay envíos este mes.", transferWord:"Money transfer",
   },
   en: {
     title:"SFTGO SL · Shop Expense Manager", language:"Language",
@@ -641,14 +719,14 @@ var I18N = {
     entries:"Entries", staff:"Staff", backup:"Backup", lock:"Lock",
     allShops:"All Shops", dashboardSub:"Tap a shop to filter its entries.",
     totalsByCategory:"Totals by Category", addExpense:"Add Expense", editEntry:"Edit Entry",
-    addSub:"Enter the date, shop, category and amount. Employee name is required for salary/advance.",
+    addSub:"Shop expense: date, shop, category and amount. Salary has its own separate section.",
     editing:"✎ You are editing an entry", shop:"Shop", category:"Category", date:"Date", amount:"Amount €",
     employee:"Employee name", employeeHint:"(for salary/advance)", employeePlaceholder:"e.g. Arafat",
     note:"Note", noteHint:"(optional)", notePlaceholder:"e.g. June rent",
     save:"Save", cancel:"Cancel", saveChanges:"Save Changes",
     filterCategory:"Filter by category", searchPlaceholder:"Search name or note", search:"Search",
-    shownTotal:"Shown total", staffTitle:"Staff Salary & Advance",
-    staffSub:"For the selected month. Remaining = salary − advance.",
+    shownTotal:"Shown total", staffTitle:"Staff Salary",
+    staffSub:"Separate section: salary is not counted in shop expenses. Due = monthly salary − paid − advance.",
     backupTitle:"Backup & Report",
     backupSub:"Data stays in this phone/browser — download a backup regularly.",
     exportJson:"⬇ Export JSON", importJson:"⬆ Import JSON", monthlyReport:"Monthly Report", hideReport:"Hide Report",
@@ -667,7 +745,7 @@ var I18N = {
     imported:"Backup imported",
     reportTitle:"SFTGO SL — Monthly Expense Report", printed:"Printed",
     reportTotals:"Totals by shop and category", total:"Total", reportStaff:"Staff salary & advance",
-    employeeCol:"Employee", allEntries:"All entries", noEntriesReport:"No entries this month.", grandTotal:"Grand total", sales:"Sales", salesTitle:"Sales", salesSub:"Add sales; only the monthly total is shown. Sales − expenses = profit/loss.",
+    employeeCol:"Employee", allEntries:"All entries", noEntriesReport:"No entries this month.", grandTotal:"Grand total", sales:"Sales", salesTitle:"Sales", salesSub:"Total sale and how much went to the bank; cash is automatic. Correct any sale below.",
     salesAmount:"Sales €", saveSale:"Save Sale", editingSale:"✎ You are editing a sale", saleAdded:"Sale added", saleUpdated:"Sale updated",
     deleteSaleTitle:"Delete this sale?",
     monthSales:"Sales this month", monthExpenses:"Expenses this month", netProfit:"Profit / Loss", profit:"Profit", loss:"Loss",
@@ -676,13 +754,27 @@ var I18N = {
     editingStaff:"✎ You are editing staff", staffAdded:"Staff added", staffUpdated:"Staff updated",
     deleteStaffTitle:"Delete this staff member?", deleteStaffBody:"Their salary/advance records will be kept.",
     errStaffName:"Enter a name.", errStaffDuplicate:"That name already exists.", allShopsOption:"All shops",
-    ownerRole:"Owner", staffRoleDefault:"Staff", selectEmployee:"— Select employee —", summaryTitle:"Salary & advance this month",
+    ownerRole:"Owner", staffRoleDefault:"Staff", selectEmployee:"— Select employee —", summaryTitle:"Salary payments this month",
     reportSales:"Sales, other income, total income, expenses and net by shop",
     otherIncome:"Other Income", otherIncomeTitle:"Other Income",
-    otherIncomeSub:"Delivery packages, partners and other income. Only the monthly total is shown.",
+    otherIncomeSub:"Delivery packages, partners and other income. Correct them below.",
     incomeType:"Type", incomeAmount:"Income €", saveIncome:"Save Income", incomeAdded:"Income added",
     sourceNote:"Source / note", monthOtherIncome:"Other income this month", totalIncome:"Total income",
     otherIncomeWord:"Other income", totalIncomeWord:"Total income",
+    salaryNav:"Salary", transfers:"Money transfer", dailyTitle:"Today's expense by shop",
+    productsToday:"Products bought today", noProductsToday:"No products bought today.",
+    bank:"To bank", cash:"Cash", cashAuto:"Cash (auto)", errBank:"Bank amount cannot be more than the sale.",
+    salesListTitle:"Sales this month (tap Edit to correct)", emptySales:"No sales this month.",
+    emptyOther:"No other income this month.", incomeUpdated:"Income updated", deleteIncomeTitle:"Delete this income?",
+    payTitle:"Pay salary / advance", payType:"Type", savePay:"Save Payment", editingPay:"✎ You are editing a payment",
+    payAdded:"Payment saved", payUpdated:"Payment updated", deletePayTitle:"Delete this payment?",
+    monthlySalary:"Monthly salary €", monthlySalaryWord:"Monthly salary", paidWord:"Paid", dueWord:"Due",
+    salaryPaidMonth:"Salary paid (month)", shopExpensesWord:"Shop expenses",
+    transfersTitle:"Money transfer", transfersSub:"How much was sent per shop. Commission, if any, counts as income.",
+    transferAmount:"Sent €", transferCommission:"Commission €", saveTransfer:"Save Transfer",
+    editingTransfer:"✎ You are editing a transfer", transferAdded:"Transfer saved", transferUpdated:"Transfer updated",
+    deleteTransferTitle:"Delete this transfer?", transferMonth:"Sent this month", commissionMonth:"Commission this month",
+    emptyTransfers:"No transfers this month.", transferWord:"Money transfer",
   },
   bn: {
     title:"SFTGO SL · দোকানের খরচের হিসাব", language:"ভাষা",
@@ -693,14 +785,14 @@ var I18N = {
     entries:"তালিকা", staff:"কর্মচারী", backup:"ব্যাকআপ", lock:"লক",
     allShops:"সব দোকান", dashboardSub:"দোকানে চাপ দিলে শুধু ওই দোকানের তালিকা দেখাবে।",
     totalsByCategory:"খাত অনুযায়ী মোট", addExpense:"খরচ যোগ করুন", editEntry:"এন্ট্রি বদলান",
-    addSub:"তারিখ, দোকান, খাত আর টাকার পরিমাণ দিন। বেতন/অগ্রিমে কর্মচারীর নাম লাগবে।",
+    addSub:"দোকানের খরচ: তারিখ, দোকান, খাত আর পরিমাণ দিন। বেতন আলাদা বিভাগে।",
     editing:"✎ আপনি একটি এন্ট্রি বদলাচ্ছেন", shop:"দোকান", category:"খাত", date:"তারিখ", amount:"পরিমাণ €",
     employee:"কর্মচারীর নাম", employeeHint:"(বেতন/অগ্রিমের জন্য)", employeePlaceholder:"যেমন: Arafat",
     note:"নোট", noteHint:"(ঐচ্ছিক)", notePlaceholder:"যেমন: জুন মাসের ভাড়া",
     save:"সংরক্ষণ করুন", cancel:"বাতিল", saveChanges:"বদল সংরক্ষণ",
     filterCategory:"খাত বাছুন", searchPlaceholder:"খুঁজুন: নাম বা নোট", search:"খুঁজুন",
-    shownTotal:"দেখানো তালিকার মোট", staffTitle:"কর্মচারী: বেতন ও অগ্রিম",
-    staffSub:"নির্বাচিত মাসের হিসাব। বাকি = বেতন − অগ্রিম।",
+    shownTotal:"দেখানো তালিকার মোট", staffTitle:"কর্মচারীর বেতন",
+    staffSub:"আলাদা বিভাগ: বেতন দোকানের খরচে ঢুকবে না। বাকি = মাসের বেতন − দেওয়া − অগ্রিম।",
     backupTitle:"ব্যাকআপ ও রিপোর্ট",
     backupSub:"ডেটা এই ফোন/ব্রাউজারেই থাকে। মাঝে মাঝে ব্যাকআপ নামিয়ে রাখুন।",
     exportJson:"⬇ ব্যাকআপ নামান (JSON)", importJson:"⬆ ব্যাকআপ ফেরান (JSON)", monthlyReport:"মাসের রিপোর্ট দেখুন", hideReport:"রিপোর্ট বন্ধ করুন",
@@ -719,7 +811,7 @@ var I18N = {
     imported:"ব্যাকআপ ফেরানো হয়েছে",
     reportTitle:"SFTGO SL — মাসের খরচের রিপোর্ট", printed:"ছাপা হয়েছে",
     reportTotals:"দোকান ও খাত অনুযায়ী মোট", total:"মোট", reportStaff:"কর্মচারী: বেতন ও অগ্রিম",
-    employeeCol:"কর্মচারী", allEntries:"সব এন্ট্রি", noEntriesReport:"এই মাসে কোনো এন্ট্রি নেই।", grandTotal:"সর্বমোট", sales:"বিক্রি", salesTitle:"বিক্রি", salesSub:"বিক্রি যোগ করুন; শুধু মাসের মোট দেখানো হবে। বিক্রি − খরচ = লাভ/ক্ষতি।",
+    employeeCol:"কর্মচারী", allEntries:"সব এন্ট্রি", noEntriesReport:"এই মাসে কোনো এন্ট্রি নেই।", grandTotal:"সর্বমোট", sales:"বিক্রি", salesTitle:"বিক্রি", salesSub:"মোট বিক্রি আর ব্যাংকে কত ঢুকল; ক্যাশ অটো বের হবে। নিচে ভুল বিক্রি ঠিক করা যাবে।",
     salesAmount:"বিক্রি €", saveSale:"বিক্রি সংরক্ষণ", editingSale:"✎ আপনি একটি বিক্রি বদলাচ্ছেন", saleAdded:"বিক্রি যোগ হয়েছে", saleUpdated:"বিক্রি বদলানো হয়েছে",
     deleteSaleTitle:"বিক্রি মুছবেন?",
     monthSales:"এই মাসের বিক্রি", monthExpenses:"এই মাসের খরচ", netProfit:"লাভ / ক্ষতি", profit:"লাভ", loss:"ক্ষতি",
@@ -728,13 +820,27 @@ var I18N = {
     editingStaff:"✎ আপনি কর্মচারী বদলাচ্ছেন", staffAdded:"কর্মচারী যোগ হয়েছে", staffUpdated:"কর্মচারী বদলানো হয়েছে",
     deleteStaffTitle:"এই কর্মচারী মুছবেন?", deleteStaffBody:"তার বেতন/অগ্রিমের রেকর্ড থেকে যাবে।",
     errStaffName:"নাম দিন।", errStaffDuplicate:"এই নাম আগেই আছে।", allShopsOption:"সব দোকান",
-    ownerRole:"মালিক", staffRoleDefault:"কর্মচারী", selectEmployee:"— কর্মচারী বাছুন —", summaryTitle:"এই মাসের বেতন ও অগ্রিম",
+    ownerRole:"মালিক", staffRoleDefault:"কর্মচারী", selectEmployee:"— কর্মচারী বাছুন —", summaryTitle:"এই মাসের বেতন দেওয়ার তালিকা",
     reportSales:"দোকান অনুযায়ী বিক্রি, অন্য আয়, মোট আয়, খরচ ও নেট",
     otherIncome:"অন্য আয়", otherIncomeTitle:"অন্য আয়",
-    otherIncomeSub:"ডেলিভারি প্যাকেজ, পার্টনার ও অন্য আয়। শুধু মাসের মোট দেখানো হবে।",
+    otherIncomeSub:"ডেলিভারি প্যাকেজ, পার্টনার ও অন্য আয়। নিচে ঠিক করা যাবে।",
     incomeType:"ধরন", incomeAmount:"আয় €", saveIncome:"আয় সংরক্ষণ", incomeAdded:"আয় যোগ হয়েছে",
     sourceNote:"উৎস / নোট", monthOtherIncome:"এই মাসের অন্য আয়", totalIncome:"মোট আয়",
     otherIncomeWord:"অন্য আয়", totalIncomeWord:"মোট আয়",
+    salaryNav:"বেতন", transfers:"মানি ট্রান্সফার", dailyTitle:"আজ কোন দোকানে কত খরচ",
+    productsToday:"আজ কেনা প্রোডাক্ট", noProductsToday:"আজ কোনো প্রোডাক্ট কেনা হয়নি।",
+    bank:"ব্যাংকে", cash:"ক্যাশ", cashAuto:"ক্যাশ (অটো)", errBank:"ব্যাংকের টাকা বিক্রির বেশি হতে পারবে না।",
+    salesListTitle:"এই মাসের বিক্রি (ভুল হলে বদলান চাপুন)", emptySales:"এই মাসে বিক্রি নেই।",
+    emptyOther:"এই মাসে অন্য আয় নেই।", incomeUpdated:"আয় বদলানো হয়েছে", deleteIncomeTitle:"এই আয় মুছবেন?",
+    payTitle:"বেতন / অগ্রিম দিন", payType:"ধরন", savePay:"পেমেন্ট সংরক্ষণ", editingPay:"✎ আপনি একটি পেমেন্ট বদলাচ্ছেন",
+    payAdded:"পেমেন্ট সংরক্ষণ হয়েছে", payUpdated:"পেমেন্ট বদলানো হয়েছে", deletePayTitle:"এই পেমেন্ট মুছবেন?",
+    monthlySalary:"মাসের বেতন €", monthlySalaryWord:"মাসের বেতন", paidWord:"দেওয়া হয়েছে", dueWord:"বাকি (Due)",
+    salaryPaidMonth:"এই মাসে বেতন দেওয়া", shopExpensesWord:"দোকানের খরচ",
+    transfersTitle:"মানি ট্রান্সফার", transfersSub:"কোন দোকান থেকে কত পাঠানো হলো। কমিশন থাকলে সেটা আয়ে যোগ হবে।",
+    transferAmount:"পাঠানো €", transferCommission:"কমিশন €", saveTransfer:"ট্রান্সফার সংরক্ষণ",
+    editingTransfer:"✎ আপনি একটি ট্রান্সফার বদলাচ্ছেন", transferAdded:"ট্রান্সফার সংরক্ষণ হয়েছে", transferUpdated:"ট্রান্সফার বদলানো হয়েছে",
+    deleteTransferTitle:"এই ট্রান্সফার মুছবেন?", transferMonth:"এই মাসে পাঠানো", commissionMonth:"এই মাসের কমিশন",
+    emptyTransfers:"এই মাসে ট্রান্সফার নেই।", transferWord:"মানি ট্রান্সফার",
   }
 };
 var lang = "es";
@@ -777,14 +883,18 @@ var entries = loadedData.entries;
 var staff = loadedData.staff;
 var sales = loadedData.sales;
 var otherIncome = loadedData.otherIncome;
+var transfers = loadedData.transfers;
 var editingId = null;
 var editingSaleId = null;
 var editingStaffId = null;
+var editingPayId = null;
+var editingTransferId = null;
+var editingOtherId = null;
 var shopFilter = "all";
 var pendingConfirm = null;
 
 function loadData(){
-  var out = { entries:[], staff:null, sales:[], otherIncome:[] };
+  var out = { entries:[], staff:null, sales:[], otherIncome:[], transfers:[] };
   try{
     var raw = localStorage.getItem(STORAGE_KEY);
     if(raw){
@@ -794,6 +904,7 @@ function loadData(){
       if(data && Array.isArray(data.staff)) out.staff = data.staff.filter(validStaff).map(cleanStaff);
       if(data && Array.isArray(data.sales)) out.sales = data.sales.filter(validSale).map(cleanSale);
       if(data && Array.isArray(data.otherIncome)) out.otherIncome = data.otherIncome.filter(validOtherIncome).map(cleanOtherIncome);
+      if(data && Array.isArray(data.transfers)) out.transfers = data.transfers.filter(validTransfer).map(cleanTransfer);
     }
   }catch(e){}
   if(out.staff === null){
@@ -812,19 +923,33 @@ function loadData(){
   return out;
 }
 function save(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({ app:"sftgo-shop-manager", version:3, entries:entries, staff:staff, sales:sales, otherIncome:otherIncome })); }
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({ app:"sftgo-shop-manager", version:4, entries:entries, staff:staff, sales:sales, otherIncome:otherIncome, transfers:transfers })); }
   catch(e){ toast(t("couldNotSave")); }
 }
 function validStaff(m){ return m && typeof m.id === "string" && typeof m.name === "string" && m.name.trim(); }
 function cleanStaff(m){
+  var ms = Number(m.monthlySalary);
   return { id:String(m.id), name:String(m.name).trim(), role:String(m.role || "Staff"),
-    shop:(m.shop === "all" || shopById(m.shop)) ? m.shop : "all" };
+    shop:(m.shop === "all" || shopById(m.shop)) ? m.shop : "all",
+    monthlySalary:(isFinite(ms) && ms > 0) ? Math.round(ms*100)/100 : 0 };
 }
 function validSale(x){
   return x && typeof x.id === "string" && typeof x.date === "string" && shopById(x.shop) && isFinite(Number(x.amount));
 }
 function cleanSale(x){
+  var amt = Math.round(Number(x.amount)*100)/100;
+  var bank = Number(x.bank);
+  bank = (isFinite(bank) && bank > 0) ? Math.min(Math.round(bank*100)/100, amt) : 0;
+  return { id:String(x.id), shop:x.shop, date:x.date, amount:amt, bank:bank,
+    note:String(x.note || ""), createdAt:Number(x.createdAt) || 0 };
+}
+function validTransfer(x){
+  return x && typeof x.id === "string" && typeof x.date === "string" && shopById(x.shop) && isFinite(Number(x.amount));
+}
+function cleanTransfer(x){
+  var com = Number(x.commission);
   return { id:String(x.id), shop:x.shop, date:x.date, amount:Math.round(Number(x.amount)*100)/100,
+    commission:(isFinite(com) && com > 0) ? Math.round(com*100)/100 : 0,
     note:String(x.note || ""), createdAt:Number(x.createdAt) || 0 };
 }
 function incomeTypeById(id){ for(var i=0;i<INCOME_TYPES.length;i++) if(INCOME_TYPES[i].id===id) return INCOME_TYPES[i]; return null; }
@@ -928,20 +1053,26 @@ monthPicker.value = currentMonth();
 /* ---------- build static controls ---------- */
 function buildControls(){
   var shopVal = $("f-shop").value, catVal = $("f-category").value, filterVal = $("category-filter").value;
-  var saleShopVal = $("s-shop").value, staffShopVal = $("st-shop").value, empVal = $("f-employee").value;
+  var saleShopVal = $("s-shop").value, staffShopVal = $("st-shop").value, empVal = $("p-employee").value;
   var otherShopVal = $("o-shop").value, otherTypeVal = $("o-type").value;
+  var payShopVal = $("p-shop").value, payTypeVal = $("p-type").value, trShopVal = $("tr-shop").value;
   $("f-shop").innerHTML = SHOPS.map(function(s){
     return '<option value="'+s.id+'">'+esc(s.name)+'</option>';
   }).join("");
-  $("f-category").innerHTML = CATEGORIES.map(function(c){
+  $("f-category").innerHTML = EXPENSE_CATEGORIES.map(function(c){
     return '<option value="'+c.id+'">'+esc(catName(c))+'</option>';
   }).join("");
   $("category-filter").innerHTML =
     '<option value="all">'+esc(t("allCategories"))+'</option>' +
-    CATEGORIES.map(function(c){
+    EXPENSE_CATEGORIES.map(function(c){
       return '<option value="'+c.id+'">'+esc(catName(c))+'</option>';
     }).join("");
   $("s-shop").innerHTML = SHOPS.map(function(s){ return '<option value="'+s.id+'">'+esc(s.name)+'</option>'; }).join("");
+  $("p-shop").innerHTML = SHOPS.map(function(s){ return '<option value="'+s.id+'">'+esc(s.name)+'</option>'; }).join("");
+  $("tr-shop").innerHTML = SHOPS.map(function(s){ return '<option value="'+s.id+'">'+esc(s.name)+'</option>'; }).join("");
+  $("p-type").innerHTML = ["salary","advance"].map(function(id){
+    return '<option value="'+id+'">'+esc(catName(catById(id)))+'</option>';
+  }).join("");
   $("o-shop").innerHTML = SHOPS.map(function(s){ return '<option value="'+s.id+'">'+esc(s.name)+'</option>'; }).join("");
   $("o-type").innerHTML = INCOME_TYPES.map(function(x){ return '<option value="'+x.id+'">'+esc(x[lang] || x.es)+'</option>'; }).join("");
   $("st-shop").innerHTML = '<option value="all">'+esc(t("allShopsOption"))+'</option>' +
@@ -951,7 +1082,7 @@ function buildControls(){
   }).join("");
   if(empVal && !staff.some(function(m){ return m.name === empVal; }))
     empOptions += '<option value="'+esc(empVal)+'">'+esc(empVal)+'</option>';
-  $("f-employee").innerHTML = empOptions;
+  $("p-employee").innerHTML = empOptions;
   if(shopVal) $("f-shop").value = shopVal;
   if(catVal) $("f-category").value = catVal;
   if(filterVal) $("category-filter").value = filterVal;
@@ -959,12 +1090,17 @@ function buildControls(){
   if(otherShopVal) $("o-shop").value = otherShopVal;
   if(otherTypeVal) $("o-type").value = otherTypeVal;
   if(staffShopVal) $("st-shop").value = staffShopVal;
-  if(empVal) $("f-employee").value = empVal;
+  if(empVal) $("p-employee").value = empVal;
+  if(payShopVal) $("p-shop").value = payShopVal;
+  if(payTypeVal) $("p-type").value = payTypeVal;
+  if(trShopVal) $("tr-shop").value = trShopVal;
 }
 buildControls();
 $("f-date").value = todayISO();
 $("s-date").value = todayISO();
 $("o-date").value = todayISO();
+$("p-date").value = todayISO();
+$("tr-date").value = todayISO();
 
 function setText(id, key){ var el = $(id); if(el) el.textContent = t(key); }
 function applyLanguage(rerender){
@@ -977,15 +1113,14 @@ function applyLanguage(rerender){
   $("next-month").setAttribute("aria-label", t("nextMonth"));
   $("jump-nav").setAttribute("aria-label", t("sections"));
   setText("nav-dashboard","dashboard"); setText("nav-add","addNav");
-  setText("nav-sales","sales"); setText("nav-other-income","otherIncome"); setText("nav-entries","entries"); setText("nav-employees","staff"); setText("nav-backup","backup");
+  setText("nav-sales","sales"); setText("nav-other-income","otherIncome"); setText("nav-entries","entries"); setText("nav-employees","salaryNav"); setText("nav-transfers","transfers"); setText("nav-backup","backup");
   $("lock-btn").textContent = "🔒 " + t("lock");
   setText("dashboard-title","allShops"); setText("dashboard-sub","dashboardSub");
-  setText("category-title","totalsByCategory");
+  setText("category-title","totalsByCategory"); setText("daily-title","dailyTitle");
   $("form-title").textContent = t(editingId ? "editEntry" : "addExpense");
   setText("add-sub","addSub"); setText("editing-note","editing");
   setText("label-shop","shop"); setText("label-category","category");
   setText("label-date","date"); setText("label-amount","amount");
-  setText("label-employee","employee"); setText("employee-hint","employeeHint");
 
   setText("label-note","note"); setText("note-hint","noteHint");
   $("f-note").placeholder = t("notePlaceholder");
@@ -1002,11 +1137,27 @@ function applyLanguage(rerender){
   setText("sales-editing-note","editingSale");
   $("sales-save-btn").textContent = t(editingSaleId ? "saveChanges" : "saveSale");
   setText("sales-cancel-edit","cancel"); setText("sales-month-label","monthSales");
+  setText("label-sales-bank","bank"); setText("label-sales-cash","cashAuto");
+  setText("sales-bank-label","bank"); setText("sales-cash-label","cash"); setText("sales-list-title","salesListTitle");
   setText("other-income-title","otherIncomeTitle"); setText("other-income-sub","otherIncomeSub");
   setText("label-other-shop","shop"); setText("label-other-type","incomeType"); setText("label-other-date","date");
   setText("label-other-amount","incomeAmount"); setText("label-other-note","sourceNote"); setText("other-note-hint","noteHint");
-  setText("other-income-save-btn","saveIncome"); setText("other-income-month-label","monthOtherIncome");
+  $("other-income-save-btn").textContent = t(editingOtherId ? "saveChanges" : "saveIncome");
+  setText("other-income-month-label","monthOtherIncome");
+  setText("transfers-title","transfersTitle"); setText("transfers-sub","transfersSub");
+  setText("label-transfer-shop","shop"); setText("label-transfer-date","date");
+  setText("label-transfer-amount","transferAmount"); setText("label-transfer-commission","transferCommission");
+  setText("label-transfer-note","note"); setText("transfer-note-hint","noteHint");
+  setText("transfer-editing-note","editingTransfer");
+  $("transfer-save-btn").textContent = t(editingTransferId ? "saveChanges" : "saveTransfer");
+  setText("transfer-cancel-edit","cancel"); setText("transfer-month-label","transferMonth");
+  setText("transfer-commission-label","commissionMonth");
   setText("employees-title","staffTitle"); setText("employees-sub","staffSub");
+  setText("pay-title","payTitle"); setText("label-pay-employee","employee"); setText("label-pay-type","payType");
+  setText("label-pay-shop","shop"); setText("label-pay-date","date"); setText("label-pay-amount","amount");
+  setText("label-pay-note","note"); setText("pay-note-hint","noteHint"); setText("pay-editing-note","editingPay");
+  $("pay-save-btn").textContent = t(editingPayId ? "saveChanges" : "savePay");
+  setText("pay-cancel-edit","cancel"); setText("label-staff-salary","monthlySalary");
   setText("label-staff-name","staffName"); setText("label-staff-role","staffRole"); setText("label-staff-shop","staffShop");
   setText("staff-editing-note","editingStaff");
   $("staff-save-btn").textContent = t(editingStaffId ? "saveStaff" : "addStaff");
@@ -1064,19 +1215,28 @@ function monthEntries(){
 function sum(list){ return list.reduce(function(t,e){ return t + Number(e.amount); }, 0); }
 function monthOtherIncome(){ var ym = monthPicker.value || currentMonth(); return otherIncome.filter(function(x){ return x.date.slice(0,7) === ym; }); }
 function monthSales(){ var ym = monthPicker.value || currentMonth(); return sales.filter(function(x){ return x.date.slice(0,7) === ym; }); }
+function monthTransfers(){ var ym = monthPicker.value || currentMonth(); return transfers.filter(function(x){ return x.date.slice(0,7) === ym; }); }
 function netClass(n){ return n < 0 ? "neg" : "pos"; }
 function signedMoney(n){ return (n < 0 ? "−" : "+") + money(Math.abs(n)); }
 
 function render(){
   var ym = monthPicker.value || currentMonth();
-  var list = monthEntries();
+  var allList = monthEntries();
+  var list = allList.filter(function(e){ return !isSalaryEntry(e); });
+  var salaryList = allList.filter(isSalaryEntry);
   var grand = sum(list);
+  var salaryPaid = sum(salaryList);
   var salesList = monthSales();
   var salesTotal = sum(salesList);
+  var bankTotal = salesList.reduce(function(t,x){ return t + (Number(x.bank) || 0); }, 0);
+  var cashTotal = salesTotal - bankTotal;
   var otherList = monthOtherIncome();
   var otherTotal = sum(otherList);
-  var incomeTotal = salesTotal + otherTotal;
-  var netTotal = incomeTotal - grand;
+  var transferList = monthTransfers();
+  var transferTotal = sum(transferList);
+  var commissionTotal = transferList.reduce(function(t,x){ return t + (Number(x.commission) || 0); }, 0);
+  var incomeTotal = salesTotal + otherTotal + commissionTotal;
+  var netTotal = incomeTotal - grand - salaryPaid;
 
   $("month-label").textContent = t("monthTotal", { month: monthName(ym) });
   $("grand-total").textContent = money(grand);
@@ -1085,12 +1245,40 @@ function render(){
 
   $("summary-grid").innerHTML =
     '<div class="summary-card"><div class="k">'+esc(t("monthSales"))+'</div><div class="v pos">'+money(salesTotal)+'</div></div>' +
-    '<div class="summary-card"><div class="k">'+esc(t("monthOtherIncome"))+'</div><div class="v pos">'+money(otherTotal)+'</div></div>' +
+    '<div class="summary-card"><div class="k">'+esc(t("bank"))+'</div><div class="v pos">'+money(bankTotal)+'</div></div>' +
+    '<div class="summary-card"><div class="k">'+esc(t("cash"))+'</div><div class="v pos">'+money(cashTotal)+'</div></div>' +
+    '<div class="summary-card"><div class="k">'+esc(t("monthOtherIncome"))+'</div><div class="v pos">'+money(otherTotal + commissionTotal)+'</div></div>' +
     '<div class="summary-card"><div class="k">'+esc(t("totalIncome"))+'</div><div class="v pos">'+money(incomeTotal)+'</div></div>' +
-    '<div class="summary-card"><div class="k">'+esc(t("monthExpenses"))+'</div><div class="v">'+money(grand)+'</div></div>' +
+    '<div class="summary-card"><div class="k">'+esc(t("shopExpensesWord"))+'</div><div class="v">'+money(grand)+'</div></div>' +
+    '<div class="summary-card"><div class="k">'+esc(t("salaryPaidMonth"))+'</div><div class="v">'+money(salaryPaid)+'</div></div>' +
+    '<div class="summary-card"><div class="k">'+esc(t("transferWord"))+'</div><div class="v">'+money(transferTotal)+'</div></div>' +
     '<div class="summary-card"><div class="k">'+esc(t("netProfit"))+'</div><div class="v '+netClass(netTotal)+'">'+signedMoney(netTotal)+'</div></div>';
 
+  /* today: expense per shop + products bought */
+  var today = todayISO();
+  var todayList = entries.filter(function(e){ return e.date === today && !isSalaryEntry(e); });
+  var dailyHtml = SHOPS.map(function(sh){
+    var mine = todayList.filter(function(e){ return e.shop === sh.id; });
+    return '<div class="cat-row"><div class="cat-name"><span class="dot" style="background:'+sh.color+'"></span> '+esc(sh.name)+'</div>' +
+      '<div></div><div class="cat-amt">'+money(sum(mine))+'<small>'+itemCount(mine.length)+'</small></div></div>';
+  }).join("");
+  var todayProducts = todayList.filter(function(e){ return e.category === "products" || e.category === "accessories"; });
+  dailyHtml += '<div style="margin-top:8px"><strong>'+esc(t("productsToday"))+': '+money(sum(todayProducts))+'</strong>' +
+    (todayProducts.length
+      ? todayProducts.map(function(e){
+          return '<div class="entry-note">'+esc(shopById(e.shop).name)+' — '+esc(catName(catById(e.category)))+' — '+money(e.amount)+(e.note ? ' — '+esc(e.note) : '')+'</div>';
+        }).join("")
+      : '<div class="entry-note">'+esc(t("noProductsToday"))+'</div>') + '</div>';
+  $("daily-totals").innerHTML = dailyHtml;
+
   $("sales-month-total-amt").textContent = money(salesTotal);
+  $("sales-bank-total-amt").textContent = money(bankTotal);
+  $("sales-cash-total-amt").textContent = money(cashTotal);
+  $("transfer-month-total-amt").textContent = money(transferTotal);
+  $("transfer-commission-total-amt").textContent = money(commissionTotal);
+  renderSalesList(salesList);
+  renderOtherList(otherList);
+  renderTransferList(transferList);
   $("other-income-month-total-amt").textContent = money(otherTotal);
   var maxOther = 0;
   var otherRows = INCOME_TYPES.map(function(x){
@@ -1109,14 +1297,16 @@ function render(){
   $("shop-cards").innerHTML = SHOPS.map(function(s){
     var mine = list.filter(function(e){ return e.shop === s.id; });
     var total = sum(mine);
-    var rows = CATEGORIES.map(function(c){
+    var rows = EXPENSE_CATEGORIES.map(function(c){
       var v = sum(mine.filter(function(e){ return e.category === c.id; }));
       return '<div'+(v ? '' : ' class="zero"')+'><span>'+esc(catName(c))+'</span>' +
         '<span class="v">'+money(v)+'</span></div>';
     }).join("");
     var share = grand > 0 ? Math.round(total / grand * 100) : 0;
     var shopSales = sum(salesList.filter(function(x){ return x.shop === s.id; }));
-    var shopOther = sum(otherList.filter(function(x){ return x.shop === s.id; }));
+    var shopOther = sum(otherList.filter(function(x){ return x.shop === s.id; })) +
+      transferList.filter(function(x){ return x.shop === s.id; })
+        .reduce(function(t,x){ return t + (Number(x.commission) || 0); }, 0);
     var shopIncome = shopSales + shopOther;
     var shopNet = shopIncome - total;
     return '<button type="button" class="shop-card'+(shopFilter===s.id?" active":"")+'" data-shop="'+s.id+'">' +
@@ -1140,7 +1330,7 @@ function render(){
 
   /* category totals */
   var maxCat = 0;
-  var catTotals = CATEGORIES.map(function(c){
+  var catTotals = EXPENSE_CATEGORIES.map(function(c){
     var mine = list.filter(function(e){ return e.category === c.id; });
     var v = sum(mine);
     if(v > maxCat) maxCat = v;
@@ -1157,9 +1347,72 @@ function render(){
 
   renderShopFilter();
   renderEntries(list);
-  renderStaff(list);
-  renderEmployees(list);
-  buildPrintReport(ym, list, grand, salesList, otherList);
+  renderStaff(allList);
+  renderSalaryPayments(salaryList);
+  buildPrintReport(ym, list, grand, salesList, otherList, salaryList, transferList);
+}
+
+
+function sortNewest(list){
+  return list.slice().sort(function(a,b){
+    if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return (b.createdAt||0) - (a.createdAt||0);
+  });
+}
+function simpleRow(title, meta, note, amount, editAttr, delAttr, id){
+  return '<article class="entry"><div class="entry-main">' +
+    '<div class="entry-top"><span class="entry-shop">'+esc(title)+'</span>' +
+    '<span class="entry-date">'+esc(meta)+'</span></div>' +
+    (note ? '<div class="entry-note">'+esc(note)+'</div>' : '') +
+    '</div><div class="entry-side"><div class="entry-amt">'+money(amount)+'</div>' +
+    '<div class="entry-btns">' +
+    '<button type="button" class="icon-btn" '+editAttr+'="'+esc(id)+'">'+esc(t("edit"))+'</button>' +
+    '<button type="button" class="icon-btn del" '+delAttr+'="'+esc(id)+'">'+esc(t("delete"))+'</button>' +
+    '</div></div></article>';
+}
+function bindListButtons(containerId, editAttr, delAttr, onEdit, onDel){
+  var eb = $(containerId).querySelectorAll("["+editAttr+"]");
+  for(var i=0;i<eb.length;i++) eb[i].addEventListener("click", function(){ onEdit(this.getAttribute(editAttr)); });
+  var db = $(containerId).querySelectorAll("["+delAttr+"]");
+  for(var j=0;j<db.length;j++) db[j].addEventListener("click", function(){ onDel(this.getAttribute(delAttr)); });
+}
+function renderSalesList(salesList){
+  var rows = sortNewest(salesList);
+  $("sales-list").innerHTML = rows.length ? rows.map(function(x){
+    var bank = Number(x.bank) || 0;
+    return simpleRow(shopById(x.shop).name,
+      fmtDate(x.date) + " · " + t("bank") + " " + money(bank) + " · " + t("cash") + " " + money(x.amount - bank),
+      x.note, x.amount, "data-sale-edit", "data-sale-del", x.id);
+  }).join("") : '<div class="empty">'+t("emptySales")+'</div>';
+  bindListButtons("sales-list", "data-sale-edit", "data-sale-del", startSaleEdit, askDeleteSale);
+}
+function renderOtherList(otherList){
+  var rows = sortNewest(otherList);
+  $("other-income-list").innerHTML = rows.length ? rows.map(function(x){
+    var tp = incomeTypeById(x.type);
+    return simpleRow(shopById(x.shop).name,
+      fmtDate(x.date) + " · " + (tp ? (tp[lang] || tp.es) : x.type),
+      x.note, x.amount, "data-other-edit", "data-other-del", x.id);
+  }).join("") : '<div class="empty">'+t("emptyOther")+'</div>';
+  bindListButtons("other-income-list", "data-other-edit", "data-other-del", startOtherEdit, askDeleteOther);
+}
+function renderTransferList(transferList){
+  var rows = sortNewest(transferList);
+  $("transfer-list").innerHTML = rows.length ? rows.map(function(x){
+    return simpleRow(shopById(x.shop).name,
+      fmtDate(x.date) + " · " + t("transferCommission") + " " + money(x.commission || 0),
+      x.note, x.amount, "data-tr-edit", "data-tr-del", x.id);
+  }).join("") : '<div class="empty">'+t("emptyTransfers")+'</div>';
+  bindListButtons("transfer-list", "data-tr-edit", "data-tr-del", startTransferEdit, askDeleteTransfer);
+}
+function renderSalaryPayments(salaryList){
+  var rows = sortNewest(salaryList);
+  $("salary-payments").innerHTML = rows.length ? rows.map(function(e){
+    return simpleRow((e.employee || "") + " — " + catName(catById(e.category)),
+      fmtDate(e.date) + " · " + shopById(e.shop).name,
+      e.note, e.amount, "data-pay-edit", "data-pay-del", e.id);
+  }).join("") : '<div class="empty">'+t("emptyStaff")+'</div>';
+  bindListButtons("salary-payments", "data-pay-edit", "data-pay-del", startPayEdit, askDeletePay);
 }
 
 function renderEntries(monthList){
@@ -1235,26 +1488,6 @@ function employeeRows(list){
     .sort(function(a,b){ return a.name.localeCompare(b.name); });
 }
 
-function renderEmployees(list){
-  var rows = employeeRows(list);
-  if(!rows.length){
-    $("employee-summary").innerHTML =
-      '<div class="empty">'+t("emptyStaff")+'</div>';
-    return;
-  }
-  $("employee-summary").innerHTML = '<div class="emp-grid">' + rows.map(function(r){
-    var remain = r.salary - r.advance;
-    return '<div class="emp-card">' +
-      '<div class="emp-name">'+esc(r.name)+'</div>' +
-      '<div class="emp-shop">'+esc(shopById(r.shop).name)+'</div>' +
-      '<div class="emp-rows">' +
-        '<div><span>'+esc(catName(catById("salary")))+'</span><span class="v">'+money(r.salary)+'</span></div>' +
-        '<div><span>'+esc(catName(catById("advance")))+'</span><span class="v">'+money(r.advance)+'</span></div>' +
-        '<div class="remain"><span>'+esc(t("remaining"))+'</span><span class="v">'+money(remain)+'</span></div>' +
-      '</div></div>';
-  }).join("") + '</div>';
-}
-
 function staffMonthTotals(list, name){
   var sal = 0, adv = 0;
   list.forEach(function(e){
@@ -1273,11 +1506,13 @@ function renderStaff(list){
   $("staff-list").innerHTML = '<div class="emp-grid">' + staff.map(function(m){
     var tot = staffMonthTotals(list, m.name);
     var shopName = m.shop === "all" ? t("allShopsOption") : shopById(m.shop).name;
+    var due = (Number(m.monthlySalary) || 0) - tot.salary - tot.advance;
     return '<div class="emp-card"><div class="emp-name">'+esc(m.name)+' <span class="role-badge">'+esc(roleLabel(m.role || "Staff"))+'</span></div>' +
       '<div class="emp-shop">'+esc(shopName)+'</div><div class="emp-rows">' +
-      '<div><span>'+esc(catName(catById("salary")))+'</span><span class="v">'+money(tot.salary)+'</span></div>' +
+      '<div><span>'+esc(t("monthlySalaryWord"))+'</span><span class="v">'+money(m.monthlySalary || 0)+'</span></div>' +
+      '<div><span>'+esc(t("paidWord"))+'</span><span class="v">'+money(tot.salary)+'</span></div>' +
       '<div><span>'+esc(catName(catById("advance")))+'</span><span class="v">'+money(tot.advance)+'</span></div>' +
-      '<div class="remain"><span>'+esc(t("remaining"))+'</span><span class="v">'+money(tot.salary - tot.advance)+'</span></div></div>' +
+      '<div class="remain"><span>'+esc(t("dueWord"))+'</span><span class="v">'+money(due)+'</span></div></div>' +
       '<div class="staff-actions"><button type="button" class="icon-btn" data-staff-edit="'+esc(m.id)+'">'+esc(t("edit"))+'</button>' +
       '<button type="button" class="icon-btn del" data-staff-del="'+esc(m.id)+'">'+esc(t("delete"))+'</button></div></div>';
   }).join("") + '</div>';
@@ -1293,10 +1528,20 @@ function showBoxError(id, msg){
   box.className = "form-error" + (msg ? " on" : "");
 }
 
+function updateCashAuto(){
+  var amt = parseAmount($("s-amount").value);
+  var bank = parseAmount($("s-bank").value);
+  if(!isFinite(amt)) amt = 0;
+  if(!isFinite(bank)) bank = 0;
+  $("sales-cash-auto").textContent = money(Math.max(amt - bank, 0));
+}
+$("s-amount").addEventListener("input", updateCashAuto);
+$("s-bank").addEventListener("input", updateCashAuto);
 function resetSaleForm(){
   var shop = $("s-shop").value;
   editingSaleId = null;
   $("sales-form").reset();
+  updateCashAuto();
   if(shop) $("s-shop").value = shop;
   $("s-date").value = todayISO();
   $("sales-editing-note").className = "editing-note";
@@ -1310,7 +1555,10 @@ function startSaleEdit(id){
   if(!x) return;
   editingSaleId = id;
   $("s-shop").value = x.shop; $("s-date").value = x.date;
-  $("s-amount").value = amountInputValue(x.amount); $("s-note").value = x.note || "";
+  $("s-amount").value = amountInputValue(x.amount);
+  $("s-bank").value = x.bank ? amountInputValue(x.bank) : "";
+  $("s-note").value = x.note || "";
+  updateCashAuto();
   $("sales-editing-note").className = "editing-note on";
   $("sales-cancel-edit").style.display = "";
   $("sales-save-btn").textContent = t("saveChanges");
@@ -1333,16 +1581,20 @@ $("sales-form").addEventListener("submit", function(ev){
   ev.preventDefault();
   var shop = $("s-shop").value, date = $("s-date").value;
   var amount = parseAmount($("s-amount").value);
+  var bankRaw = $("s-bank").value.trim();
+  var bank = bankRaw ? parseAmount(bankRaw) : 0;
   var note = $("s-note").value.trim();
   if(!date) return showBoxError("sales-error", t("errDate"));
   if(!isFinite(amount) || amount <= 0) return showBoxError("sales-error", t("errAmount"));
+  if(!isFinite(bank) || bank < 0 || bank > amount) return showBoxError("sales-error", t("errBank"));
   showBoxError("sales-error", "");
   amount = Math.round(amount * 100) / 100;
+  bank = Math.round(bank * 100) / 100;
   if(editingSaleId){
-    sales.forEach(function(x){ if(x.id === editingSaleId){ x.shop = shop; x.date = date; x.amount = amount; x.note = note; } });
+    sales.forEach(function(x){ if(x.id === editingSaleId){ x.shop = shop; x.date = date; x.amount = amount; x.bank = bank; x.note = note; } });
     toast(t("saleUpdated"));
   }else{
-    sales.push({ id:newId("s"), shop:shop, date:date, amount:amount, note:note, createdAt:Date.now() });
+    sales.push({ id:newId("s"), shop:shop, date:date, amount:amount, bank:bank, note:note, createdAt:Date.now() });
     toast(t("saleAdded"));
   }
   save();
@@ -1352,6 +1604,35 @@ $("sales-form").addEventListener("submit", function(ev){
 });
 $("sales-cancel-edit").addEventListener("click", resetSaleForm);
 
+function resetOtherForm(){
+  var shop = $("o-shop").value, type = $("o-type").value;
+  editingOtherId = null;
+  $("other-income-form").reset();
+  $("o-shop").value = shop; $("o-type").value = type; $("o-date").value = todayISO();
+  $("other-income-save-btn").textContent = t("saveIncome");
+  showBoxError("other-income-error", "");
+}
+function startOtherEdit(id){
+  var x = null;
+  otherIncome.forEach(function(v){ if(v.id === id) x = v; });
+  if(!x) return;
+  editingOtherId = id;
+  $("o-shop").value = x.shop; $("o-type").value = x.type; $("o-date").value = x.date;
+  $("o-amount").value = amountInputValue(x.amount); $("o-note").value = x.note || "";
+  $("other-income-save-btn").textContent = t("saveChanges");
+  showBoxError("other-income-error", "");
+  document.getElementById("other-income").scrollIntoView({ behavior:"smooth" });
+}
+function askDeleteOther(id){
+  var x = null;
+  otherIncome.forEach(function(v){ if(v.id === id) x = v; });
+  if(!x) return;
+  askConfirm(t("deleteIncomeTitle"), shopById(x.shop).name + " — " + money(x.amount) + " (" + fmtDate(x.date) + ")", function(){
+    otherIncome = otherIncome.filter(function(v){ return v.id !== id; });
+    if(editingOtherId === id) resetOtherForm();
+    save(); render(); toast(t("deleted"));
+  });
+}
 $("other-income-form").addEventListener("submit", function(ev){
   ev.preventDefault();
   var shop = $("o-shop").value, type = $("o-type").value, date = $("o-date").value;
@@ -1360,15 +1641,161 @@ $("other-income-form").addEventListener("submit", function(ev){
   if(!date) return showBoxError("other-income-error", t("errDate"));
   if(!isFinite(amount) || amount <= 0) return showBoxError("other-income-error", t("errAmount"));
   showBoxError("other-income-error", "");
-  otherIncome.push({ id:newId("o"), shop:shop, type:type, date:date,
-    amount:Math.round(amount * 100) / 100, note:note, createdAt:Date.now() });
-  toast(t("incomeAdded"));
+  amount = Math.round(amount * 100) / 100;
+  if(editingOtherId){
+    otherIncome.forEach(function(x){ if(x.id === editingOtherId){ x.shop = shop; x.type = type; x.date = date; x.amount = amount; x.note = note; } });
+    toast(t("incomeUpdated"));
+  }else{
+    otherIncome.push({ id:newId("o"), shop:shop, type:type, date:date, amount:amount, note:note, createdAt:Date.now() });
+    toast(t("incomeAdded"));
+  }
   save();
   monthPicker.value = date.slice(0,7);
-  $("other-income-form").reset();
-  $("o-shop").value = shop; $("o-type").value = type; $("o-date").value = todayISO();
+  resetOtherForm();
   render();
 });
+
+
+/* ---------- money transfer ---------- */
+function resetTransferForm(){
+  var shop = $("tr-shop").value;
+  editingTransferId = null;
+  $("transfer-form").reset();
+  if(shop) $("tr-shop").value = shop;
+  $("tr-date").value = todayISO();
+  $("transfer-editing-note").className = "editing-note";
+  $("transfer-cancel-edit").style.display = "none";
+  $("transfer-save-btn").textContent = t("saveTransfer");
+  showBoxError("transfer-error", "");
+}
+function startTransferEdit(id){
+  var x = null;
+  transfers.forEach(function(v){ if(v.id === id) x = v; });
+  if(!x) return;
+  editingTransferId = id;
+  $("tr-shop").value = x.shop; $("tr-date").value = x.date;
+  $("tr-amount").value = amountInputValue(x.amount);
+  $("tr-commission").value = x.commission ? amountInputValue(x.commission) : "";
+  $("tr-note").value = x.note || "";
+  $("transfer-editing-note").className = "editing-note on";
+  $("transfer-cancel-edit").style.display = "";
+  $("transfer-save-btn").textContent = t("saveChanges");
+  showBoxError("transfer-error", "");
+  document.getElementById("transfers").scrollIntoView({ behavior:"smooth" });
+}
+function askDeleteTransfer(id){
+  var x = null;
+  transfers.forEach(function(v){ if(v.id === id) x = v; });
+  if(!x) return;
+  askConfirm(t("deleteTransferTitle"), shopById(x.shop).name + " — " + money(x.amount) + " (" + fmtDate(x.date) + ")", function(){
+    transfers = transfers.filter(function(v){ return v.id !== id; });
+    if(editingTransferId === id) resetTransferForm();
+    save(); render(); toast(t("deleted"));
+  });
+}
+$("transfer-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var shop = $("tr-shop").value, date = $("tr-date").value;
+  var amount = parseAmount($("tr-amount").value);
+  var comRaw = $("tr-commission").value.trim();
+  var commission = comRaw ? parseAmount(comRaw) : 0;
+  var note = $("tr-note").value.trim();
+  if(!date) return showBoxError("transfer-error", t("errDate"));
+  if(!isFinite(amount) || amount <= 0) return showBoxError("transfer-error", t("errAmount"));
+  if(!isFinite(commission) || commission < 0) return showBoxError("transfer-error", t("errAmount"));
+  showBoxError("transfer-error", "");
+  amount = Math.round(amount * 100) / 100;
+  commission = Math.round(commission * 100) / 100;
+  if(editingTransferId){
+    transfers.forEach(function(x){ if(x.id === editingTransferId){ x.shop = shop; x.date = date; x.amount = amount; x.commission = commission; x.note = note; } });
+    toast(t("transferUpdated"));
+  }else{
+    transfers.push({ id:newId("tr"), shop:shop, date:date, amount:amount, commission:commission, note:note, createdAt:Date.now() });
+    toast(t("transferAdded"));
+  }
+  save();
+  monthPicker.value = date.slice(0,7);
+  resetTransferForm();
+  render();
+});
+$("transfer-cancel-edit").addEventListener("click", resetTransferForm);
+
+/* ---------- salary payments (separate from shop expenses) ---------- */
+function resetPayForm(){
+  var emp = $("p-employee").value, shop = $("p-shop").value, type = $("p-type").value;
+  editingPayId = null;
+  $("pay-form").reset();
+  if(emp) $("p-employee").value = emp;
+  if(shop) $("p-shop").value = shop;
+  if(type) $("p-type").value = type;
+  $("p-date").value = todayISO();
+  $("pay-editing-note").className = "editing-note";
+  $("pay-cancel-edit").style.display = "none";
+  $("pay-save-btn").textContent = t("savePay");
+  showBoxError("pay-error", "");
+}
+function startPayEdit(id){
+  var e = null;
+  entries.forEach(function(v){ if(v.id === id) e = v; });
+  if(!e) return;
+  editingPayId = id;
+  if(e.employee && !staff.some(function(m){ return m.name === e.employee; })){
+    var opt = document.createElement("option");
+    opt.value = e.employee; opt.textContent = e.employee;
+    $("p-employee").appendChild(opt);
+  }
+  $("p-employee").value = e.employee || "";
+  $("p-type").value = e.category;
+  $("p-shop").value = e.shop;
+  $("p-date").value = e.date;
+  $("p-amount").value = amountInputValue(e.amount);
+  $("p-note").value = e.note || "";
+  $("pay-editing-note").className = "editing-note on";
+  $("pay-cancel-edit").style.display = "";
+  $("pay-save-btn").textContent = t("saveChanges");
+  showBoxError("pay-error", "");
+  document.getElementById("employees").scrollIntoView({ behavior:"smooth" });
+}
+function askDeletePay(id){
+  var e = null;
+  entries.forEach(function(v){ if(v.id === id) e = v; });
+  if(!e) return;
+  askConfirm(t("deletePayTitle"),
+    (e.employee || "") + " — " + catName(catById(e.category)) + " — " + money(e.amount) + " (" + fmtDate(e.date) + ")",
+    function(){
+      entries = entries.filter(function(v){ return v.id !== id; });
+      if(editingPayId === id) resetPayForm();
+      save(); render(); toast(t("deleted"));
+    });
+}
+$("pay-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var employee = $("p-employee").value.trim();
+  var category = $("p-type").value;
+  var shop = $("p-shop").value, date = $("p-date").value;
+  var amount = parseAmount($("p-amount").value);
+  var note = $("p-note").value.trim();
+  if(!employee) return showBoxError("pay-error", t("errEmployee"));
+  if(!date) return showBoxError("pay-error", t("errDate"));
+  if(!isFinite(amount) || amount <= 0) return showBoxError("pay-error", t("errAmount"));
+  showBoxError("pay-error", "");
+  amount = Math.round(amount * 100) / 100;
+  if(editingPayId){
+    entries.forEach(function(e){
+      if(e.id === editingPayId){ e.shop = shop; e.category = category; e.date = date; e.amount = amount; e.employee = employee; e.note = note; }
+    });
+    toast(t("payUpdated"));
+  }else{
+    entries.push({ id:newId("e"), shop:shop, category:category, date:date, amount:amount,
+      employee:employee, note:note, createdAt:Date.now() });
+    toast(t("payAdded"));
+  }
+  save();
+  monthPicker.value = date.slice(0,7);
+  resetPayForm();
+  render();
+});
+$("pay-cancel-edit").addEventListener("click", resetPayForm);
 
 function resetStaffForm(){
   editingStaffId = null;
@@ -1385,6 +1812,7 @@ function startStaffEdit(id){
   if(!m) return;
   editingStaffId = id;
   $("st-name").value = m.name; $("st-role").value = m.role || ""; $("st-shop").value = m.shop || "all";
+  $("st-salary").value = m.monthlySalary ? amountInputValue(m.monthlySalary) : "";
   $("staff-editing-note").className = "editing-note on";
   $("staff-cancel-edit").style.display = "";
   $("staff-save-btn").textContent = t("saveStaff");
@@ -1406,6 +1834,10 @@ $("staff-form").addEventListener("submit", function(ev){
   var name = $("st-name").value.trim();
   var role = $("st-role").value.trim() || "Staff";
   var shop = $("st-shop").value;
+  var salRaw = $("st-salary").value.trim();
+  var monthlySalary = salRaw ? parseAmount(salRaw) : 0;
+  if(!isFinite(monthlySalary) || monthlySalary < 0) return showBoxError("staff-error", t("errAmount"));
+  monthlySalary = Math.round(monthlySalary * 100) / 100;
   if(!name) return showBoxError("staff-error", t("errStaffName"));
   var duplicate = staff.some(function(m){
     return m.id !== editingStaffId && m.name.trim().toLowerCase() === name.toLowerCase();
@@ -1416,7 +1848,7 @@ $("staff-form").addEventListener("submit", function(ev){
     staff.forEach(function(m){
       if(m.id === editingStaffId){
         var oldName = m.name;
-        m.name = name; m.role = role; m.shop = shop;
+        m.name = name; m.role = role; m.shop = shop; m.monthlySalary = monthlySalary;
         if(oldName !== name) entries.forEach(function(e){
           if((e.employee || "").trim().toLowerCase() === oldName.trim().toLowerCase()) e.employee = name;
         });
@@ -1424,7 +1856,7 @@ $("staff-form").addEventListener("submit", function(ev){
     });
     toast(t("staffUpdated"));
   }else{
-    staff.push({ id:newId("staff-"), name:name, role:role, shop:shop });
+    staff.push({ id:newId("staff-"), name:name, role:role, shop:shop, monthlySalary:monthlySalary });
     toast(t("staffAdded"));
   }
   save(); resetStaffForm(); buildControls(); render();
@@ -1444,13 +1876,10 @@ $("entry-form").addEventListener("submit", function(ev){
   var category = $("f-category").value;
   var date = $("f-date").value;
   var amount = parseAmount($("f-amount").value);
-  var employee = $("f-employee").value.trim();
   var note = $("f-note").value.trim();
 
   if(!date) return showError(t("errDate"));
   if(!isFinite(amount) || amount <= 0) return showError(t("errAmount"));
-  if((category === "salary" || category === "advance") && !employee)
-    return showError(t("errEmployee"));
   showError("");
 
   if(editingId){
@@ -1458,7 +1887,7 @@ $("entry-form").addEventListener("submit", function(ev){
       if(entries[i].id === editingId){
         entries[i].shop = shop; entries[i].category = category; entries[i].date = date;
         entries[i].amount = Math.round(amount * 100) / 100;
-        entries[i].employee = employee; entries[i].note = note;
+        entries[i].note = note;
       }
     }
     toast(t("updated"));
@@ -1467,7 +1896,7 @@ $("entry-form").addEventListener("submit", function(ev){
       id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2,8),
       shop: shop, category: category, date: date,
       amount: Math.round(amount * 100) / 100,
-      employee: employee, note: note, createdAt: Date.now()
+      employee: "", note: note, createdAt: Date.now()
     });
     toast(t("added"));
   }
@@ -1500,12 +1929,6 @@ function startEdit(id){
   $("f-category").value = e.category;
   $("f-date").value = e.date;
   $("f-amount").value = amountInputValue(e.amount);
-  if(e.employee && !staff.some(function(m){ return m.name === e.employee; })){
-    var opt = document.createElement("option");
-    opt.value = e.employee; opt.textContent = e.employee;
-    $("f-employee").appendChild(opt);
-  }
-  $("f-employee").value = e.employee || "";
   $("f-note").value = e.note || "";
   $("editing-note").className = "editing-note on";
   $("cancel-edit").style.display = "";
@@ -1579,8 +2002,8 @@ $("search").addEventListener("input", render);
 /* ---------- export / import ---------- */
 $("export-btn").addEventListener("click", function(){
   var payload = {
-    app: "sftgo-shop-manager", version: 3,
-    exportedAt: new Date().toISOString(), entries: entries, staff: staff, sales: sales, otherIncome: otherIncome
+    app: "sftgo-shop-manager", version: 4,
+    exportedAt: new Date().toISOString(), entries: entries, staff: staff, sales: sales, otherIncome: otherIncome, transfers: transfers
   };
   var blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
   var a = document.createElement("a");
@@ -1617,6 +2040,8 @@ $("import-file").addEventListener("change", function(){
       ? parsed.sales.filter(validSale).map(cleanSale) : [];
     var cleanOther = (parsed && Array.isArray(parsed.otherIncome))
       ? parsed.otherIncome.filter(validOtherIncome).map(cleanOtherIncome) : [];
+    var cleanTransfers = (parsed && Array.isArray(parsed.transfers))
+      ? parsed.transfers.filter(validTransfer).map(cleanTransfer) : [];
     askConfirm(
       t("importTitle"),
       t("importBody", { incoming: clean.length, current: entries.length }),
@@ -1624,8 +2049,9 @@ $("import-file").addEventListener("change", function(){
         entries = clean;
         sales = cleanSales;
         otherIncome = cleanOther;
+        transfers = cleanTransfers;
         if(cleanStaff !== null) staff = cleanStaff;
-        resetForm(false); resetSaleForm(); resetStaffForm();
+        resetForm(false); resetSaleForm(); resetStaffForm(); resetPayForm(); resetTransferForm(); resetOtherForm();
         save(); buildControls(); render();
         toast(t("imported"));
       }
@@ -1635,26 +2061,30 @@ $("import-file").addEventListener("change", function(){
 });
 
 /* ---------- print report ---------- */
-function buildPrintReport(ym, list, grand, salesList, otherList){
+function buildPrintReport(ym, list, grand, salesList, otherList, salaryList, transferList){
   var sorted = list.slice().sort(function(a,b){
     return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
   });
 
   var shopRows = SHOPS.map(function(s){
     var mine = list.filter(function(e){ return e.shop === s.id; });
-    var cells = CATEGORIES.map(function(c){
+    var cells = EXPENSE_CATEGORIES.map(function(c){
       return '<td class="num">'+money(sum(mine.filter(function(e){ return e.category===c.id; })))+'</td>';
     }).join("");
     return '<tr><td>'+esc(s.name)+'</td>'+cells+'<td class="num"><strong>'+money(sum(mine))+'</strong></td></tr>';
   }).join("");
-  var catCells = CATEGORIES.map(function(c){
+  var catCells = EXPENSE_CATEGORIES.map(function(c){
     return '<td class="num"><strong>'+money(sum(list.filter(function(e){ return e.category===c.id; })))+'</strong></td>';
   }).join("");
 
-  var empRows = employeeRows(list).map(function(r){
-    return '<tr><td>'+esc(r.name)+'</td><td>'+esc(shopById(r.shop).name)+'</td>' +
-      '<td class="num">'+money(r.salary)+'</td><td class="num">'+money(r.advance)+'</td>' +
-      '<td class="num">'+money(r.salary - r.advance)+'</td></tr>';
+  salaryList = salaryList || [];
+  transferList = transferList || [];
+  var empRows = staff.map(function(m){
+    var tot = staffMonthTotals(salaryList, m.name);
+    var due = (Number(m.monthlySalary) || 0) - tot.salary - tot.advance;
+    return '<tr><td>'+esc(m.name)+'</td>' +
+      '<td class="num">'+money(m.monthlySalary || 0)+'</td><td class="num">'+money(tot.salary)+'</td>' +
+      '<td class="num">'+money(tot.advance)+'</td><td class="num">'+money(due)+'</td></tr>';
   }).join("");
 
   var entryRows = sorted.map(function(e){
@@ -1666,11 +2096,17 @@ function buildPrintReport(ym, list, grand, salesList, otherList){
   salesList = salesList || [];
   otherList = otherList || [];
   var salesGrand = sum(salesList);
+  var bankGrand = salesList.reduce(function(t,x){ return t + (Number(x.bank) || 0); }, 0);
   var otherGrand = sum(otherList);
-  var incomeGrand = salesGrand + otherGrand;
+  var transferGrand = sum(transferList);
+  var commissionGrand = transferList.reduce(function(t,x){ return t + (Number(x.commission) || 0); }, 0);
+  var salaryGrand = sum(salaryList);
+  var incomeGrand = salesGrand + otherGrand + commissionGrand;
   var salesShopRows = SHOPS.map(function(sh){
     var sv = sum(salesList.filter(function(x){ return x.shop === sh.id; }));
-    var ov = sum(otherList.filter(function(x){ return x.shop === sh.id; }));
+    var ov = sum(otherList.filter(function(x){ return x.shop === sh.id; })) +
+      transferList.filter(function(x){ return x.shop === sh.id; })
+        .reduce(function(t,x){ return t + (Number(x.commission) || 0); }, 0);
     var ev = sum(list.filter(function(e){ return e.shop === sh.id; }));
     return '<tr><td>'+esc(sh.name)+'</td><td class="num">'+money(sv)+'</td><td class="num">'+money(ov)+
       '</td><td class="num">'+money(sv + ov)+'</td><td class="num">'+money(ev)+
@@ -1685,14 +2121,15 @@ function buildPrintReport(ym, list, grand, salesList, otherList){
     '<p>'+esc(monthName(ym))+' · '+esc(t("printed"))+' '+esc(fmtDate(todayISO()))+'</p>' +
     '<h2>'+esc(t("reportTotals"))+'</h2>' +
     '<table><tr><th>'+esc(t("shop"))+'</th>' +
-      CATEGORIES.map(function(c){ return '<th class="num">'+esc(catName(c))+'</th>'; }).join("") +
+      EXPENSE_CATEGORIES.map(function(c){ return '<th class="num">'+esc(catName(c))+'</th>'; }).join("") +
       '<th class="num">'+esc(t("total"))+'</th></tr>' +
       shopRows +
       '<tr><td><strong>'+esc(t("allShops"))+'</strong></td>'+catCells+'<td class="num"><strong>'+money(grand)+'</strong></td></tr>' +
     '</table>' +
     (empRows
-      ? '<h2>'+esc(t("reportStaff"))+'</h2><table><tr><th>'+esc(t("employeeCol"))+'</th><th>'+esc(t("shop"))+'</th>' +
-        '<th class="num">'+esc(catName(catById("salary")))+'</th><th class="num">'+esc(catName(catById("advance")))+'</th><th class="num">'+esc(t("remaining"))+'</th></tr>' +
+      ? '<h2>'+esc(t("staffTitle"))+'</h2><table><tr><th>'+esc(t("employeeCol"))+'</th>' +
+        '<th class="num">'+esc(t("monthlySalaryWord"))+'</th><th class="num">'+esc(t("paidWord"))+'</th>' +
+        '<th class="num">'+esc(catName(catById("advance")))+'</th><th class="num">'+esc(t("dueWord"))+'</th></tr>' +
         empRows + '</table>'
       : '') +
     '<h2>'+esc(t("allEntries"))+' ('+sorted.length+')</h2>' +
@@ -1705,13 +2142,16 @@ function buildPrintReport(ym, list, grand, salesList, otherList){
       '</th><th class="num">'+esc(t("totalIncomeWord"))+'</th><th class="num">'+esc(t("expensesWord"))+
       '</th><th class="num">'+esc(t("netWord"))+'</th></tr>' + salesShopRows +
       '<tr><td><strong>'+esc(t("allShops"))+'</strong></td><td class="num"><strong>'+money(salesGrand)+'</strong></td>'+
-      '<td class="num"><strong>'+money(otherGrand)+'</strong></td><td class="num"><strong>'+money(incomeGrand)+'</strong></td>'+
+      '<td class="num"><strong>'+money(otherGrand + commissionGrand)+'</strong></td><td class="num"><strong>'+money(incomeGrand)+'</strong></td>' +
       '<td class="num"><strong>'+money(grand)+'</strong></td><td class="num"><strong>'+signedMoney(incomeGrand - grand)+'</strong></td></tr></table>' +
+    '<p>'+esc(t("bank"))+': '+money(bankGrand)+' · '+esc(t("cash"))+': '+money(salesGrand - bankGrand)+
+      ' · '+esc(t("transferWord"))+': '+money(transferGrand)+' · '+esc(t("commissionMonth"))+': '+money(commissionGrand)+'</p>' +
     '<h2>'+esc(t("otherIncomeTitle"))+'</h2><table><tr><th>'+esc(t("incomeType"))+'</th><th class="num">'+esc(t("total"))+'</th></tr>' +
       otherTypeRows + '<tr><td><strong>'+esc(t("total"))+'</strong></td><td class="num"><strong>'+money(otherGrand)+'</strong></td></tr></table>' +
-    '<p class="grand">'+esc(t("monthSales"))+': '+money(salesGrand)+' · '+esc(t("monthOtherIncome"))+': '+money(otherGrand)+
-      ' · '+esc(t("totalIncome"))+': '+money(incomeGrand)+' · '+esc(t("monthExpenses"))+': '+money(grand)+
-      ' · '+esc(t("netProfit"))+': '+signedMoney(incomeGrand - grand)+'</p>';
+    '<p class="grand">'+esc(t("monthSales"))+': '+money(salesGrand)+' · '+esc(t("monthOtherIncome"))+': '+money(otherGrand + commissionGrand)+
+      ' · '+esc(t("totalIncome"))+': '+money(incomeGrand)+' · '+esc(t("shopExpensesWord"))+': '+money(grand)+
+      ' · '+esc(t("salaryPaidMonth"))+': '+money(salaryGrand)+
+      ' · '+esc(t("netProfit"))+': '+signedMoney(incomeGrand - grand - salaryGrand)+'</p>';
 }
 
 $("print-btn").addEventListener("click", function(){
