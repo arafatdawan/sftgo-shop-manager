@@ -6,7 +6,7 @@
 <link rel="manifest" href="owner.webmanifest">
 <meta name="theme-color" content="#0a0a0a">
 <link rel="apple-touch-icon" sizes="180x180" href="owner-icon-180.png">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>SFTGO SL · Gestor de gastos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,14 +19,6 @@
   --danger:#b3261e; --danger-soft:#fdecea; --warn:#8a5a00; --warn-soft:#fff3d6;
   --shadow:0 1px 3px rgba(18,33,30,.08),0 6px 20px rgba(18,33,30,.05);
   --radius:16px;
-}
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#0d1513; --surface:#16211e; --surface2:#1b2925; --ink:#e8f1ee; --muted:#9db3ac;
-    --line:#2a3b36; --brand:#2fbfa5; --brand-ink:#06231d; --brand-soft:#173a33;
-    --danger:#ff8a80; --danger-soft:#3a1d1a; --warn:#ffcf7a; --warn-soft:#38300f;
-    --shadow:0 1px 3px rgba(0,0,0,.4);
-  }
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -46,7 +38,6 @@ header.top{
   background:var(--brand);color:var(--brand-ink);
   padding:18px 0 16px;
 }
-@media (prefers-color-scheme:dark){header.top{background:#0e3d34;color:#e8f1ee}}
 .top-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .brand h1{margin:0;font-family:Archivo,"Hind Siliguri",sans-serif;font-size:1.45rem;font-weight:800;letter-spacing:.01em}
 .brand p{margin:2px 0 0;opacity:.88;font-size:.92rem}
@@ -57,7 +48,7 @@ header.top{
 }
 .month-nav input[type=month]{
   height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.45);
-  background:rgba(255,255,255,.14);color:inherit;padding:0 10px;font-weight:600;color-scheme:dark;
+  background:rgba(255,255,255,.14);color:inherit;padding:0 10px;font-weight:600;color-scheme:light;
 }
 .month-total{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline}
 .month-total .label{opacity:.88;font-size:.95rem}
@@ -162,7 +153,6 @@ form .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   font-size:.8rem;font-weight:700;border-radius:999px;padding:3px 10px;
   background:var(--brand-soft);color:var(--brand);
 }
-@media (prefers-color-scheme:dark){.badge{color:#7fe3cd}}
 .entry-shop{font-weight:700;display:inline-flex;align-items:center;gap:7px}
 .entry-date{color:var(--muted);font-size:.9rem}
 .entry-note{color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
@@ -192,7 +182,6 @@ form .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .emp-rows .v{font-weight:700;font-variant-numeric:tabular-nums}
 .emp-rows .remain{border-top:1px dashed var(--line);padding-top:8px;margin-top:2px}
 .emp-rows .remain .v{color:var(--brand)}
-@media (prefers-color-scheme:dark){.emp-rows .remain .v{color:#7fe3cd}}
 
 /* ---------- summary / staff / sales ---------- */
 .summary-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
@@ -202,11 +191,9 @@ form .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .summary-card .k{color:var(--muted);font-weight:700;font-size:.92rem}
 .summary-card .v{font-family:Archivo,sans-serif;font-size:1.7rem;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
 .pos{color:#0b6b5c}.neg{color:var(--danger)}
-@media (prefers-color-scheme:dark){.pos{color:#7fe3cd}}
 .staff-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}
 .role-badge{font-size:.8rem;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--warn-soft);color:var(--warn)}
 .sales-amt{color:#0b6b5c}
-@media (prefers-color-scheme:dark){.sales-amt{color:#7fe3cd}}
 
 /* ---------- backup ---------- */
 .backup-actions{display:flex;gap:10px;flex-wrap:wrap}
