@@ -108,6 +108,15 @@ h2{font-size:1.12rem;margin:4px 0 8px}
       <label for="sale-note">Nota (opcional) · নোট</label>
       <input type="text" id="sale-note" autocomplete="off">
       <button class="btn" id="sale-btn" type="button">Guardar venta · বিক্রি সংরক্ষণ</button>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <h3 style="margin:0">Money transfer · মানি ট্রান্সফার</h3>
+      <label for="tr-amount">Enviado € · পাঠানো টাকা</label>
+      <input type="text" id="tr-amount" inputmode="decimal" autocomplete="off" placeholder="0,00">
+      <label for="tr-note">Nota (opcional) · নোট</label>
+      <input type="text" id="tr-note" autocomplete="off">
+      <button class="btn" id="tr-btn" type="button">Guardar transferencia · ট্রান্সফার সংরক্ষণ</button>
+      <div class="error" id="tr-error" role="alert"></div>
+      <div class="ok" id="tr-ok"></div>
       <div class="error" id="sale-error" role="alert"></div>
       <div class="ok" id="sale-ok"></div>
     </section>
@@ -358,6 +367,26 @@ $("sale-btn").addEventListener("click", function(){
 });
 
 /* ---------- expense ---------- */
+
+$("tr-btn").addEventListener("click", function(){
+  var amount = parseAmount($("tr-amount").value);
+  var commission = 0;
+  $("tr-error").textContent = ""; $("tr-ok").textContent = "";
+  if(!isFinite(amount) || amount <= 0){ $("tr-error").textContent = "Importe / পরিমাণ ঠিক দিন"; return; }
+  if(!isFinite(commission) || commission < 0){ $("tr-error").textContent = "Comisión / কমিশন ঠিক দিন"; return; }
+  $("tr-btn").disabled = true;
+  rpc("staff_add", {
+    p_name:session.name, p_pin:session.pin, p_kind:"transfer",
+    p_shop:$("sale-shop").value, p_date:$("sale-date").value || todayISO(),
+    p_amount:amount, p_bank:commission, p_category:null, p_note:$("tr-note").value.trim()
+  }).then(function(){
+    $("tr-ok").textContent = "✓ Transferencia guardada · ট্রান্সফার সংরক্ষণ হয়েছে";
+    $("tr-amount").value = ""; $("tr-note").value = "";
+    loadToday();
+  }).catch(function(e){
+    $("tr-error").textContent = e.message;
+  }).then(function(){ $("tr-btn").disabled = false; });
+});
 $("exp-btn").addEventListener("click", function(){
   var amount = parseAmount($("exp-amount").value);
   $("exp-error").textContent = ""; $("exp-ok").textContent = "";

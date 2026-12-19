@@ -2254,6 +2254,14 @@ function syncFromStaff(showStatus){
             createdAt:new Date(x.created_at).getTime() || Date.now() });
           added++;
         }
+      }else if(x.kind === "transfer"){
+        if(!transfers.some(function(v){ return v.id === id; })){
+          transfers.push({ id:id, shop:x.shop, date:x.entry_date, amount:Number(x.amount),
+            commission:Number(x.bank) || 0,
+            note:(x.staff_name ? x.staff_name + (x.note ? " · " + x.note : "") : x.note || ""),
+            createdAt:new Date(x.created_at).getTime() || Date.now() });
+          added++;
+        }
       }else{
         if(!entries.some(function(v){ return v.id === id; })){
           entries.push({ id:id, shop:x.shop, category:x.category || "other", date:x.entry_date,
@@ -2285,7 +2293,7 @@ function renderStaffEntries(rows){
   $("staff-entries").innerHTML = recent.length ? recent.map(function(x){
     var sh = shopById(x.shop);
     return '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)">' +
-      '<div><strong>' + (x.kind === "sale" ? "Venta" : "Gasto") + '</strong> · ' + esc(sh ? sh.name : x.shop) +
+      '<div><strong>' + (x.kind === "sale" ? "Venta" : (x.kind === "transfer" ? "Transfer" : "Gasto")) + '</strong> · ' + esc(sh ? sh.name : x.shop) +
       ' · ' + esc(x.staff_name) + '<div class="note">' + esc(x.entry_date) +
       (x.category ? " · " + esc(x.category) : "") + (x.note ? " · " + esc(x.note) : "") +
       '</div></div><strong>' + money(Number(x.amount)) + '</strong></div>';
