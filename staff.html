@@ -68,6 +68,7 @@ h2{font-size:1.12rem;margin:4px 0 8px}
       <div class="who" id="who"></div>
       <div class="shops" id="who-shops"></div>
       <button class="btn secondary" id="push-btn" type="button">🔔 Activar notificaciones · নোটিফিকেশন চালু করুন</button>
+      <button class="btn secondary" id="logout-btn" type="button">Salir · লগআউট</button>
       <div class="ok" id="push-status"></div>
     </section>
 
@@ -82,6 +83,8 @@ h2{font-size:1.12rem;margin:4px 0 8px}
       <h2>Venta de hoy · আজকের বিক্রি</h2>
       <label for="sale-shop">Tienda · দোকান</label>
       <select id="sale-shop"></select>
+      <label for="sale-date">Fecha · তারিখ</label>
+      <input type="date" id="sale-date">
       <label for="sale-amount">Venta total € · মোট বিক্রি €</label>
       <input type="text" id="sale-amount" inputmode="decimal" autocomplete="off" placeholder="0,00">
       <label for="sale-bank">Al banco € · ব্যাংকে €</label>
@@ -100,6 +103,8 @@ h2{font-size:1.12rem;margin:4px 0 8px}
       <h2>Gasto · খরচ</h2>
       <label for="exp-shop">Tienda · দোকান</label>
       <select id="exp-shop"></select>
+      <label for="exp-date">Fecha · তারিখ</label>
+      <input type="date" id="exp-date">
       <label for="exp-category">Categoría · খাত</label>
       <select id="exp-category"></select>
       <label for="exp-amount">Importe € · পরিমাণ €</label>
@@ -229,6 +234,8 @@ function showApp(){
   $("who-shops").textContent = allowedShops().map(function(id){ return SHOPS[id]; }).join(" · ");
   fillShopSelect($("sale-shop"));
   fillShopSelect($("exp-shop"));
+  $("sale-date").value = todayISO();
+  $("exp-date").value = todayISO();
   $("exp-category").innerHTML = CATEGORIES.map(function(c){
     return '<option value="'+esc(c[0])+'">'+esc(c[1])+'</option>';
   }).join("");
@@ -293,7 +300,7 @@ $("sale-btn").addEventListener("click", function(){
   $("sale-btn").disabled = true;
   rpc("staff_add", {
     p_name:session.name, p_pin:session.pin, p_kind:"sale",
-    p_shop:$("sale-shop").value, p_date:todayISO(),
+    p_shop:$("sale-shop").value, p_date:$("sale-date").value || todayISO(),
     p_amount:Math.round(amount*100)/100, p_bank:Math.round(bank*100)/100,
     p_category:null, p_note:$("sale-note").value.trim()
   }).then(function(){
@@ -315,7 +322,7 @@ $("exp-btn").addEventListener("click", function(){
   $("exp-btn").disabled = true;
   rpc("staff_add", {
     p_name:session.name, p_pin:session.pin, p_kind:"expense",
-    p_shop:$("exp-shop").value, p_date:todayISO(),
+    p_shop:$("exp-shop").value, p_date:$("exp-date").value || todayISO(),
     p_amount:Math.round(amount*100)/100, p_bank:0,
     p_category:$("exp-category").value, p_note:$("exp-note").value.trim()
   }).then(function(){
@@ -474,6 +481,11 @@ try{
   }
 }catch(e){}
 })();
+
+$("logout-btn").addEventListener("click", function(){
+  try{ sessionStorage.removeItem("sftgo-staff"); }catch(e){}
+  location.reload();
+});
 </script>
 </body>
 </html>
