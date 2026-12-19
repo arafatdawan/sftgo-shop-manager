@@ -482,7 +482,7 @@ try{
 }catch(e){}
 })();
 
-$("logout-btn").addEventListener("click", function(){
+document.getElementById("logout-btn").addEventListener("click", function(){
   try{ sessionStorage.removeItem("sftgo-staff"); }catch(e){}
   location.reload();
 });
